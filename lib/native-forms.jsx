@@ -1,12 +1,33 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { localized } from './native-chrome.jsx';
 import {formatDates} from './festival-dates.js';
 
 const googleForm = 'https://docs.google.com/forms/d/e/1FAIpQLSesX0h6Yt-ntVELaqKKa_OOcK7HpeObnViNx4nepZL5zpsruw';
 
-export function EventRegistration({lang,dates}) {
+export function EventRegistration({lang,dates,sheetEnabled=false}) {
   const [date,setDate] = useState('');
+  const [status,setStatus]=useState('idle');
+  const [receiptFailed,setReceiptFailed]=useState(false);
+  const submissionId=useRef(null);
+  const sending=useRef(false);
+  async function submit(event){
+    if(!sheetEnabled)return;
+    event.preventDefault();
+    if(sending.current||status==='success')return;
+    sending.current=true;setStatus('sending');
+    const form=event.currentTarget,fields=Object.fromEntries(new FormData(form));
+    submissionId.current??=crypto.randomUUID();
+    try{
+      const response=await fetch('/api/registration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:submissionId.current,language:lang,date,fields,website:fields.website||''})});
+      const result=await response.json();
+      if(!response.ok||!result.ok){setStatus(result.error==='rate_limit'?'rate':'error');return;}
+      setReceiptFailed(fields.emailReceipt==='true'&&!result.receiptSent);
+      setStatus('success');
+    }catch{setStatus('error');}
+    finally{sending.current=false;}
+  }
+
   const parts=date.split(/[-T:]/);
   const fields=[
     ['emailAddress','E-mailadresse','Email address','email',true,undefined,'email'],
@@ -21,7 +42,8 @@ export function EventRegistration({lang,dates}) {
     {type==='textarea'?<textarea name={name} rows={4} required={required} maxLength={max}/>:<input name={name} type={type} required={required} autoComplete={autoComplete}/>}
   </label>;
   const choice=(id,da,en)=> <label data-fn-reveal>{localized(lang,da,en)} *<select name={'entry.'+id} required defaultValue=""><option value="">{localized(lang,'Vælg','Choose')}</option><option value="Ja">{localized(lang,'Ja','Yes')}</option><option value="Nej">{localized(lang,'Nej','No')}</option></select></label>;
-  return <form className="fn-form festival-registration" method="post" action={googleForm+'/formResponse'}>
+  if(status==='success')return <div className="fn-form festival-registration" role="status"><h2>{localized(lang,'Tak for din tilmelding!','Thank you for registering!')}</h2><p>{localized(lang,'Din tilmelding er modtaget.','Your registration has been received.')}</p>{receiptFailed&&<p>{localized(lang,'Vi kunne ikke sende en kopi via e-mail. Din tilmelding er stadig gemt.','We could not send your email copy, but your registration is saved.')}</p>}<button type="button" className="fn-button" onClick={()=>{submissionId.current=null;setDate('');setStatus('idle');setReceiptFailed(false);}}>{localized(lang,'Tilmeld et andet arrangement','Register another event')}</button></div>;
+  return <form className="fn-form festival-registration" method="post" action={sheetEnabled?'/api/registration':googleForm+'/formResponse'} onSubmit={submit}>
     <h2 data-fn-reveal="heading">{localized(lang,'Tilmeld dit arrangement','Register your event')}</h2>
     {fields.map(field)}
     <label data-fn-reveal>{localized(lang,'Dag og tid for arrangementet','Event date and time')} ({formatDates(dates,lang)})
@@ -33,8 +55,11 @@ export function EventRegistration({lang,dates}) {
     {choice(1699270401,'Kræves der tilmelding?','Is advance registration required?')}
     {field(['entry.2136359849','Link til Facebook-event','Facebook event link','url'])}
     <label className="fn-form-checkbox" data-fn-reveal><input type="checkbox" name="emailReceipt" value="true"/>{localized(lang,'Send mig en kopi af mine svar','Send me a copy of my responses')}</label>
-    <button className="fn-button" data-fn-reveal type="submit">{localized(lang,'Send tilmelding','Submit registration')}</button>
-    <a className="fn-text-link" data-fn-reveal href={googleForm+'/viewform'}>{localized(lang,'Åbn formularen hos Google','Open the form on Google')}</a>
+    {sheetEnabled&&<label className="fn-sr-only" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off"/></label>}
+    <button className="fn-button" data-fn-reveal type="submit" disabled={status==='sending'}>{status==='sending'?localized(lang,'Sender…','Sending…'):localized(lang,'Send tilmelding','Submit registration')}</button>
+    {status==='error'&&<p role="alert">{localized(lang,'Tilmeldingen kunne ikke bekræftes. Prøv igen – dine svar er bevaret.','Registration could not be confirmed. Please try again; your answers are preserved.')}</p>}
+    {status==='rate'&&<p role="alert">{localized(lang,'Vent lidt, før du prøver igen.','Please wait a little before trying again.')}</p>}
+    {!sheetEnabled&&<a className="fn-text-link" data-fn-reveal href={googleForm+'/viewform'}>{localized(lang,'Åbn formularen hos Google','Open the form on Google')}</a>}
   </form>;
 }
 

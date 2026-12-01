@@ -50,7 +50,7 @@ function Photo({src,alt='',banner=false,focus}) {
   return <img src={optimized(src,banner?1440:640)} srcSet={widths.map(w=>optimized(src,w)+' '+w+'w').join(', ')} sizes={sizes}
     alt={alt} style={focusStyle(focus)} data-original={src} decoding="async" loading={banner?'eager':'lazy'} fetchPriority={banner?'high':'auto'}/>;
 }
-function Module({module,route,document,prefix}) {
+function Module({module,route,document,prefix,registrationEnabled}) {
   const lang=langFor(route);
   switch(module.type){
     case 'text':
@@ -72,7 +72,7 @@ function Module({module,route,document,prefix}) {
       return {...item,src,focus:document.imageFocus?.[imageKey(item.src)],full:document.images?.[imageKey(item.src)] || editFor(document,route,item.key).value || image(document,item.full)};
     })}/>;
     case 'map': return <FestivalMap lang={lang} markers={module.markers} lines={module.lines} notice={copy(document,route,'archive.notice')}/>;
-    case 'registration': return <EventRegistration lang={lang} dates={festivalDates(document)}/>;
+    case 'registration': return <EventRegistration lang={lang} dates={festivalDates(document)} sheetEnabled={registrationEnabled}/>;
     case 'volunteer': return <VolunteerRegistration lang={lang} route={route}/>;
     default:return null;
   }
@@ -100,7 +100,7 @@ function PartnerLanding({lang,document}) {
     <div className="fn-actions"><Button href={link('page.contact').href}>{link('page.contact').text}</Button><Button secondary href={link('page.info').href}>{link('page.info').text}</Button></div>
   </div></section>;
 }
-export default function InnerPage({route,document,Countdown}) {
+export default function InnerPage({route,document,Countdown,registrationEnabled=false}) {
   const page=pages[route];
   const lang=langFor(route);
   const canonical=lang==='en'?route.slice(3):route;
@@ -120,7 +120,7 @@ export default function InnerPage({route,document,Countdown}) {
       return <section className="fn-section fn-inner-content" key={section.id} style={background(document,section.id,section.color)}>
         <div className="fn-wrap">
           {missingTitle&&index===firstContent&&<h1 className="fn-inner-title" data-fn-reveal="heading">{copy(document,route,'page.title')||pageName(route)}</h1>}
-          {section.rows.map((row,i)=><div className={'fn-inner-row fn-cols-'+row.length} key={i}>{row.map((column,j)=><div className="fn-inner-column" key={j}>{column.map((module,k)=><Module key={k} prefix={"body."+[index,i,j,k].join(".")} module={module} route={route} document={document}/>)}</div>)}</div>)}
+          {section.rows.map((row,i)=><div className={'fn-inner-row fn-cols-'+row.length} key={i}>{row.map((column,j)=><div className="fn-inner-column" key={j}>{column.map((module,k)=><Module key={k} prefix={"body."+[index,i,j,k].join(".")} module={module} route={route} document={document} registrationEnabled={registrationEnabled}/>)}</div>)}</div>)}
         </div>
       </section>;
     })}
