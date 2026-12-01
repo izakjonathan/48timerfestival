@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {motionDestination,normalizePath,festivalRoute,PAGE_MOTION,bootScript,INTRO_KEY} from '../lib/page-motion.js';
+import {motionDestination,normalizePath,festivalRoute,PAGE_MOTION,bootScript,LANDING_INTRO} from '../lib/page-motion.js';
 const origin='https://festival.example';
 const paths=['/','/en/','/program/','/en/program/','/galleri/','/en/galleri/'];
 
@@ -17,18 +17,41 @@ test('same-language routes use Next navigation; other language uses a document r
   assert.equal(normalizePath('/en'),'/en/');
   assert.ok(festivalRoute('/en/program/event/00000000-0000-0000-0000-000000000001/',paths));
 });
-test('boot uses session storage, and motion timing is bounded',()=>{
-  assert.ok(bootScript.includes(INTRO_KEY));assert.ok(bootScript.includes('prefers-reduced-motion'));
-  assert.ok(PAGE_MOTION.intro>PAGE_MOTION.exit);assert.ok(PAGE_MOTION.timeout<=8000);
+test('landing entrance has no initial curtain and bounded timing',()=>{
+ assert.ok(bootScript.includes('prefers-reduced-motion'));
+ assert.ok(!bootScript.includes('fnBoot'));
+ assert.ok(LANDING_INTRO.maxWait<=1000);
+ assert.ok(LANDING_INTRO.duration<=1700);
+ assert.ok(PAGE_MOTION.timeout<=8000);
 });
 
-test('first document session has artwork intro, reload uses a short curtain, reduced motion skips both',async()=>{
-  const {runInNewContext}=await import('node:vm');
-  const storage=new Map(),sessionStorage={getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)};
-  const document={documentElement:{dataset:{}}},base={sessionStorage,document,performance:{now:()=>10},setTimeout:()=>0,matchMedia:()=>({matches:false})};
-  runInNewContext(bootScript,base);assert.equal(document.documentElement.dataset.fnBoot,'intro');
-  document.documentElement.dataset={};runInNewContext(bootScript,base);assert.equal(document.documentElement.dataset.fnBoot,'return');
-  document.documentElement.dataset={};runInNewContext(bootScript,{...base,matchMedia:()=>({matches:true})});assert.equal(document.documentElement.dataset.fnBoot,undefined);
+test('landing waits for actual poster, starts once, reveals without a curtain and cleans up',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const make=(path='/',reduce=false)=>{
+   const html={dataset:{}},doc=new EventTarget(),win=new EventTarget(),reduced=new EventTarget();
+   const poster={complete:false,naturalWidth:0,matches:selector=>selector==='.fn-home-poster img'};
+   doc.documentElement=html;doc.querySelector=selector=>selector==='.fn-home-poster img'?poster:null;
+   win.scrollY=0;reduced.matches=reduce;
+   let id=0;const timers=new Map();
+   runInNewContext(bootScript,{document:doc,window:win,location:{pathname:path},matchMedia:()=>reduced,setTimeout:(fn,time)=>{timers.set(++id,{fn,time});return id;},clearTimeout:id=>timers.delete(id)});
+   const firePoster=()=>{const event=new Event('load');Object.defineProperty(event,'target',{value:poster});doc.dispatchEvent(event);};
+   return {html,doc,win,reduced,poster,timers,firePoster};
+ };
+ for(const path of ['/','/en/']){
+   const state=make(path);
+   assert.equal(state.html.dataset.fnLandingIntro,'waiting');
+   assert.equal(state.html.dataset.fnBoot,undefined);
+   state.firePoster();assert.equal(state.html.dataset.fnLandingIntro,'active');
+   state.firePoster();assert.equal(state.html.dataset.fnLandingIntro,'active');
+   [...state.timers.values()].find(t=>t.time===LANDING_INTRO.duration).fn();
+   assert.equal(state.html.dataset.fnLandingIntro,undefined);
+ }
+ const slow=make('/en');[...slow.timers.values()].find(t=>t.time===LANDING_INTRO.maxWait).fn();
+ assert.equal(slow.html.dataset.fnLandingIntro,'active');
+ slow.win.scrollY=200;slow.win.dispatchEvent(new Event('scroll'));assert.equal(slow.html.dataset.fnLandingIntro,undefined);
+ const restored=make();const pageShow=new Event('pageshow');Object.defineProperty(pageShow,'persisted',{value:true});restored.win.dispatchEvent(pageShow);assert.equal(restored.html.dataset.fnLandingIntro,undefined);
+ assert.equal(make('/en/program/').html.dataset.fnLandingIntro,undefined);
+ assert.equal(make('/',true).html.dataset.fnLandingIntro,undefined);
 });
 
 test('route curtain waits for cover then committed destination, restores interaction on exit',async()=>{

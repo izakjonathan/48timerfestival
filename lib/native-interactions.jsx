@@ -74,7 +74,7 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
     }
     if(preview)return;
     const screen=document.querySelector('[data-fn-transition-screen]');
-    const covered=screen&&(document.documentElement.dataset.fnBoot||['entering','covering','covered'].includes(screen.dataset.phase));
+    const covered=screen&&['entering','covering','covered'].includes(screen.dataset.phase);
     const color=covered?getComputedStyle(screen).backgroundColor:surface===header&&['open','closing'].includes(header.dataset.fnMenuState)?getComputedStyle(header).getPropertyValue('--fn-yellow').trim():getComputedStyle(surface).backgroundColor;
     const meta=document.querySelector('meta[name="theme-color"]');
     if(color&&color!==lastThemeColor&&color!=='transparent'&&color!=='rgba(0, 0, 0, 0)'){

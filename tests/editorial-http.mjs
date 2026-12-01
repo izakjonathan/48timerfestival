@@ -37,7 +37,7 @@ for(const path of initial.pages){
  assert.equal($('meta[name=theme-color]').length,1,path);
  assert.equal($('.fn-header-floating').length,1,path);
  assert.equal($('.fn-transition-screen[data-fn-transition-screen]').length,1,path);
- assert.equal($('.fn-transition-screen picture img[alt=""]').length,1,path);
+ assert.equal($('.fn-transition-screen picture img').length,0,path);
  assert.equal($('.fn-native').attr('data-fn-route'),path);
  assert.ok($('script').toArray().some(el=>$(el).html()?.includes('48timerfestival-intro-v1')),path);
  assert.equal($('.fn-mobile-nav[hidden][inert]').length,1,path);
