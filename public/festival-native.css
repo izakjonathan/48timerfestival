@@ -560,40 +560,58 @@ html[data-fn-entry=active] :is(.fn-home-poster,.fn-inner-banner) { overflow:clip
  .fn-sponsor-slide[data-active=true] { transition:opacity 340ms ease; }
 }
 
-/* First load: reveal the actual hero, never a separate loading screen. */
+/* Editorial opening: reveal the real artwork with a moving section-colour mask.
+   The mask is inside the poster frame, never a separate loading screen. */
 @media(prefers-reduced-motion:no-preference) {
-  html[data-fn-landing-intro] .fn-native-home .fn-home-poster { overflow:clip; }
-  html[data-fn-landing-intro=waiting] .fn-native-home :is(.fn-hero-art,.fn-header-bar .fn-menu-toggle,.fn-header-bar .fn-logo,.fn-languages,.fn-ticker,.fn-home-program .fn-wrap) {
-    opacity:0; visibility:hidden;
+  html[data-fn-landing-intro] .fn-native-home .fn-home-poster {
+    overflow:hidden;
+    isolation:isolate;
   }
-  html[data-fn-landing-intro=active] .fn-native-home .fn-home-poster .fn-hero-art {
-    animation: fn-landing-poster-in 540ms var(--fn-motion-ease) both;
+  html[data-fn-landing-intro] .fn-native-home .fn-home-poster::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:1;
+    background:inherit;
+    pointer-events:none;
+    transform:translate3d(0,0,0);
+  }
+  html[data-fn-landing-intro=waiting] .fn-native-home :is(.fn-header-bar .fn-menu-toggle,.fn-header-bar .fn-logo,.fn-languages,.fn-ticker,.fn-home-program .fn-wrap) {
+    opacity:0;
+    visibility:hidden;
+  }
+  html[data-fn-landing-intro=active] .fn-native-home .fn-home-poster::after {
+    animation: fn-landing-poster-wipe 920ms cubic-bezier(.76,0,.24,1) both;
   }
   html[data-fn-landing-intro=active] .fn-native-home .fn-header-bar .fn-menu-toggle {
-    animation: fn-landing-control-in 340ms var(--fn-motion-ease) 260ms both;
+    animation: fn-landing-control-in 460ms var(--fn-motion-ease) 730ms both;
   }
   html[data-fn-landing-intro=active] .fn-native-home .fn-header-bar .fn-logo {
-    animation: fn-landing-control-in 340ms var(--fn-motion-ease) 300ms both;
+    animation: fn-landing-control-in 460ms var(--fn-motion-ease) 790ms both;
   }
   html[data-fn-landing-intro=active] .fn-native-home .fn-languages {
-    animation: fn-landing-control-in 340ms var(--fn-motion-ease) 340ms both;
+    animation: fn-landing-language-in 460ms var(--fn-motion-ease) 850ms both;
   }
   html[data-fn-landing-intro=active] .fn-native-home .fn-ticker {
-    animation: fn-landing-content-in 420ms var(--fn-motion-ease) 380ms both;
+    animation: fn-landing-content-in 500ms var(--fn-motion-ease) 930ms both;
   }
   html[data-fn-landing-intro=active] .fn-native-home .fn-home-program .fn-wrap {
-    animation: fn-landing-content-in 440ms var(--fn-motion-ease) 430ms both;
+    animation: fn-landing-content-in 520ms var(--fn-motion-ease) 1020ms both;
   }
 }
-@keyframes fn-landing-poster-in {
-  from { opacity:0; }
-  to { opacity:1; }
+@keyframes fn-landing-poster-wipe {
+  from { transform:translate3d(0,0,0); }
+  to { transform:translate3d(0,101%,0); }
 }
 @keyframes fn-landing-control-in {
-  from { opacity:0; transform:translate3d(0,-4px,0); visibility:hidden; }
+  from { opacity:0; transform:translate3d(0,-12px,0); visibility:hidden; }
+  to { opacity:1; transform:none; visibility:visible; }
+}
+@keyframes fn-landing-language-in {
+  from { opacity:0; transform:translate3d(0,12px,0); visibility:hidden; }
   to { opacity:1; transform:none; visibility:visible; }
 }
 @keyframes fn-landing-content-in {
-  from { opacity:0; transform:translate3d(0,8px,0); visibility:hidden; }
+  from { opacity:0; transform:translate3d(0,16px,0); visibility:hidden; }
   to { opacity:1; transform:none; visibility:visible; }
 }
