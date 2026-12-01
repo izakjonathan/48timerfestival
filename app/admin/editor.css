@@ -64,7 +64,7 @@ body { margin: 0; background: #171715; color: #f3f0e8; font: 15px system-ui, san
 .editor-history-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid #393830; overflow-wrap:anywhere; }
 
 /* Editorial workspace: a stable app shell and a scaled, real website viewport. */
-.editor { max-width:none; width:100%; min-height:100dvh; padding:0 clamp(16px,3vw,40px); display:flex; flex-direction:column; }
+.editor { box-sizing:border-box; max-width:none; width:100%; min-height:100dvh; padding:0 clamp(16px,3vw,40px); display:flex; flex-direction:column; }
 .editor-header { padding:20px 0 14px; border-bottom:1px solid #393830; }
 .editor-header h1 { font-size:clamp(23px,3vw,32px); }
 .editor-header-actions { display:flex; align-items:center; gap:12px; }

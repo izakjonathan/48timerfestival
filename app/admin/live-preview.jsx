@@ -8,6 +8,7 @@ export default function LivePreview({route,draft,onSelect,visible}) {
  const send=()=>{const {route,draft}=latest.current;frame.current?.contentWindow?.postMessage({type:'festival-preview:update',route,document:draft},location.origin);};
  const sendSelect=()=>frame.current?.contentWindow?.postMessage({type:'festival-preview:select-mode',enabled:selectMode.current},location.origin);
  useEffect(()=>{
+   if(matchMedia('(max-width:1000px)').matches)setMode('mobile');
    function message(event){
      if(event.origin!==location.origin||event.source!==frame.current?.contentWindow)return;
      if(event.data?.type==='festival-preview:ready'){setReady(true);send();sendSelect();}
