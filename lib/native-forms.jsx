@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { localized } from './native-chrome.jsx';
 import {formatDates} from './festival-dates.js';
 
@@ -70,31 +70,36 @@ const teams = [
   ['Teknikservice','Teknikservice','Technical team','teknikservice'],
 ];
 
-export function VolunteerRegistration({lang,route}) {
-  const [challenge,setChallenge]=useState(null);
-  const [failed,setFailed]=useState(false);
+export function VolunteerRegistration({lang,route,sheetEnabled=false,preview=false}) {
   const defaultTeam=teams.find(team=>team[3]&&route.includes('/'+team[3]+'/'))?.[0]??teams[0][0];
   const [selected,setSelected]=useState([defaultTeam]);
-  useEffect(()=>{
-    const abort=new AbortController();
-    fetch('/api/volunteer-form?path='+encodeURIComponent(route),{signal:abort.signal,cache:'no-store'})
-      .then(response=>{if(!response.ok)throw Error();return response.json();})
-      .then(setChallenge).catch(()=>{if(!abort.signal.aborted)setFailed(true);});
-    return ()=>abort.abort();
-  },[route]);
-  const original='https://www.48timerfestival.dk'+route;
-  return <form className="fn-form fn-volunteer-form" action={challenge?.action??original} method="post">
-    <label data-fn-reveal>{localized(lang,'Navn','Name')} *<input name="et_pb_contact_navn_0" autoComplete="name" required/></label>
-    <label data-fn-reveal>{localized(lang,'E-mailadresse','Email address')} *<input name="et_pb_contact_email_0" type="email" autoComplete="email" required/></label>
-    <label data-fn-reveal>{localized(lang,'Telefonnummer','Phone number')} *<input name="et_pb_contact_telefonnummer_0" type="tel" autoComplete="tel" required/></label>
+  const [status,setStatus]=useState('idle');
+  const submissionId=useRef(null),sending=useRef(false);
+  async function submit(event){
+    event.preventDefault();
+    if(preview||!sheetEnabled||sending.current||status==='success'||!selected.length)return;
+    const fields=Object.fromEntries(new FormData(event.currentTarget));
+    sending.current=true;setStatus('sending');
+    submissionId.current??=crypto.randomUUID();
+    try{
+      const response=await fetch('/api/volunteer-form',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:submissionId.current,language:lang,route,teams:selected,fields,website:fields.website||''})});
+      const result=await response.json();
+      if(!response.ok||!result.ok){setStatus(result.error==='rate_limit'?'rate':'error');return;}
+      setStatus('success');
+    }catch{setStatus('error');}
+    finally{sending.current=false;}
+  }
+  if(status==='success')return <div className="fn-form fn-volunteer-form" role="status"><h2>{localized(lang,'Tak for din tilmelding!','Thank you for signing up!')}</h2><p>{localized(lang,'Din frivilligtilmelding er modtaget.','Your volunteer application has been received.')}</p><button type="button" className="fn-button" onClick={()=>{submissionId.current=null;setSelected([defaultTeam]);setStatus('idle');}}>{localized(lang,'Send en ny tilmelding','Submit another application')}</button></div>;
+  return <form className="fn-form fn-volunteer-form" action="/api/volunteer-form" method="post" onSubmit={submit}>
+    <label data-fn-reveal>{localized(lang,'Navn','Name')} *<input name="name" autoComplete="name" required maxLength={250}/></label>
+    <label data-fn-reveal>{localized(lang,'E-mailadresse','Email address')} *<input name="email" type="email" autoComplete="email" required maxLength={254}/></label>
+    <label data-fn-reveal>{localized(lang,'Telefonnummer','Phone number')} *<input name="phone" type="tel" autoComplete="tel" required maxLength={80}/></label>
     <fieldset className="fn-form-teams" data-fn-reveal><legend>Team *</legend>{teams.map(([value,da,en])=><label key={value}><input type="checkbox" checked={selected.includes(value)} onChange={event=>setSelected(previous=>event.target.checked?[...previous,value]:previous.filter(item=>item!==value))}/>{localized(lang,da,en)}</label>)}</fieldset>
-    <input type="hidden" name="et_pb_contact_team_0" value={selected.join(', ')}/>
-    <label data-fn-reveal>{localized(lang,'Besked','Message')} *<textarea name="et_pb_contact_besked_0" rows={5} required/></label>
-    {challenge ? <>
-      {Object.entries(challenge.hidden).map(([name,value])=><input key={name} type="hidden" name={name} value={value}/>)}
-      {challenge.question && <label>{localized(lang,'Kontrolspørgsmål','Verification question')}: {challenge.question} = ?<input name="et_pb_contact_captcha_0" inputMode="numeric" autoComplete="off" required/></label>}
-    </> : <p role="status">{failed?localized(lang,'Tilmeldingsformularen kunne ikke indlæses. Brug det oprindelige link nedenfor.','The registration form could not be loaded. Use the original form link below.'):localized(lang,'Indlæser tilmeldingsformular…','Loading registration form…')}</p>}
-    <button className="fn-button" data-fn-reveal type="submit" name="et_builder_submit_button" disabled={!challenge||!selected.length}>{localized(lang,'Indsend','Submit')}</button>
-    <a className="fn-text-link" href={original}>{localized(lang,'Åbn den oprindelige tilmeldingsformular','Open the original registration form')}</a>
+    <label data-fn-reveal>{localized(lang,'Besked','Message')} *<textarea name="message" rows={5} required maxLength={4000}/></label>
+    <label className="fn-sr-only" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off"/></label>
+    <button className="fn-button" data-fn-reveal type="submit" disabled={!sheetEnabled||preview||!selected.length||status==='sending'}>{status==='sending'?localized(lang,'Sender…','Sending…'):localized(lang,'Indsend','Submit')}</button>
+    {!sheetEnabled&&!preview&&<p role="status">{localized(lang,'Tilmeldingen er midlertidigt utilgængelig. Kontakt festivalen på kontakt@48timerfestival.dk.','Registration is temporarily unavailable. Contact the festival at kontakt@48timerfestival.dk.')}</p>}
+    {status==='error'&&<p role="alert">{localized(lang,'Tilmeldingen kunne ikke bekræftes. Prøv igen – dine svar er bevaret.','Your application could not be confirmed. Please try again; your answers are preserved.')}</p>}
+    {status==='rate'&&<p role="alert">{localized(lang,'Vent lidt, før du prøver igen.','Please wait a little before trying again.')}</p>}
   </form>;
 }

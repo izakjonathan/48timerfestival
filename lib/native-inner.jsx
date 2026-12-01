@@ -4,6 +4,7 @@ import { localized, routeFor, langFor, image, originalImage, optimized, backgrou
 import {focusStyle} from './editorial.js';
 import Gallery from './native-gallery.jsx';
 import { imageKey } from './appearance.js';
+import {localFestivalHref} from './legacy-links.js';
 import { contentEdit, contentValue, contentHref, copy, copyLink } from './content-copy.js';
 import FestivalMap from './native-map.jsx';
 import { EventRegistration, VolunteerRegistration } from './native-forms.jsx';
@@ -24,7 +25,7 @@ export function pageName(route) {
 const editFor = (document,route,key) => key ? document[route]?.[key] ?? {} : {};
 const asset = (document,route,module) => document.images?.[imageKey(module.src)] ??
   editFor(document,route,module.key).value ?? originalImage(module.src);
-const linkAsset=(document,href)=>href?.startsWith('/festival-assets/wp-content/uploads/')?image(document,href):href;
+const linkAsset=(document,href)=>{const local=localFestivalHref(href);return local?.startsWith('/festival-assets/wp-content/uploads/')?image(document,local):local;};
 function rich(nodes,document,route,prefix,reveal=false) {
   return nodes.map((node,index)=>{
     const key=prefix+'.'+index;
@@ -50,7 +51,7 @@ function Photo({src,alt='',banner=false,focus}) {
   return <img src={optimized(src,banner?1440:640)} srcSet={widths.map(w=>optimized(src,w)+' '+w+'w').join(', ')} sizes={sizes}
     alt={alt} style={focusStyle(focus)} data-original={src} decoding="async" loading={banner?'eager':'lazy'} fetchPriority={banner?'high':'auto'}/>;
 }
-function Module({module,route,document,prefix,registrationEnabled}) {
+function Module({module,route,document,prefix,registrationEnabled,preview}) {
   const lang=langFor(route);
   switch(module.type){
     case 'text':
@@ -73,7 +74,7 @@ function Module({module,route,document,prefix,registrationEnabled}) {
     })}/>;
     case 'map': return <FestivalMap lang={lang} markers={module.markers} lines={module.lines} notice={copy(document,route,'archive.notice')}/>;
     case 'registration': return <EventRegistration lang={lang} dates={festivalDates(document)} sheetEnabled={registrationEnabled}/>;
-    case 'volunteer': return <VolunteerRegistration lang={lang} route={route}/>;
+    case 'volunteer': return <VolunteerRegistration lang={lang} route={route} sheetEnabled={registrationEnabled} preview={preview}/>;
     default:return null;
   }
 }
@@ -100,7 +101,7 @@ function PartnerLanding({lang,document}) {
     <div className="fn-actions"><Button href={link('page.contact').href}>{link('page.contact').text}</Button><Button secondary href={link('page.info').href}>{link('page.info').text}</Button></div>
   </div></section>;
 }
-export default function InnerPage({route,document,Countdown,registrationEnabled=false}) {
+export default function InnerPage({route,document,Countdown,registrationEnabled=false,preview=false}) {
   const page=pages[route];
   const lang=langFor(route);
   const canonical=lang==='en'?route.slice(3):route;
@@ -120,7 +121,7 @@ export default function InnerPage({route,document,Countdown,registrationEnabled=
       return <section className="fn-section fn-inner-content" data-fn-section={section.id} key={section.id} style={background(document,section.id,section.color)}>
         <div className="fn-wrap">
           {missingTitle&&index===firstContent&&<h1 className="fn-inner-title" data-fn-reveal="heading">{copy(document,route,'page.title')||pageName(route)}</h1>}
-          {section.rows.map((row,i)=><div className={'fn-inner-row fn-cols-'+row.length} key={i}>{row.map((column,j)=><div className="fn-inner-column" key={j}>{column.map((module,k)=><Module key={k} prefix={"body."+[index,i,j,k].join(".")} module={module} route={route} document={document} registrationEnabled={registrationEnabled}/>)}</div>)}</div>)}
+          {section.rows.map((row,i)=><div className={'fn-inner-row fn-cols-'+row.length} key={i}>{row.map((column,j)=><div className="fn-inner-column" key={j}>{column.map((module,k)=><Module key={k} prefix={"body."+[index,i,j,k].join(".")} module={module} route={route} document={document} registrationEnabled={registrationEnabled} preview={preview}/>)}</div>)}</div>)}
         </div>
       </section>;
     })}

@@ -16,3 +16,6 @@ Save and redeploy. Do not put either the secret or its value in browser code or 
 
 ## Verification
 Submit a clearly labelled synthetic test event via the live registration page after connecting, confirm one row in the Registrations tab and assess email delivery if opted in. Do not submit a real event as a test.
+
+## Volunteer applications
+The same deployed script supports the native volunteer form at `/api/volunteer-form` (kind `volunteer`). It creates the **Volunteers** tab on the first successful submission. The tab records submission ID, received time, name, email, phone, selected teams, message, language, source page and review status. Existing event registrations are unchanged. Use **Deploy → Manage deployments → Edit → New version** to update the existing web app without changing its URL or secret. Both forms use the existing server-only environment variables. No volunteer information is exposed through the public editor or a public read endpoint.

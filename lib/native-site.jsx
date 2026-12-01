@@ -168,7 +168,7 @@ export function NativeContent({ route, document, preview=false, previewVersion=0
     <link rel="stylesheet" href={theme.href} precedence="festival-fonts"/>
     <style>{theme.css}</style>
     <Header route={route} document={document}/>
-    <main id="main-content" tabIndex={-1} className={home?"fn-main fn-home":"fn-main"}><Blocks route={route} document={document} position="top"/>{event?<EventPage event={event} lang={lang} document={document}/>:home ? <Home lang={lang} document={document}/> : program ? <Program lang={lang} document={document}/> : <InnerPage route={route} document={document} Countdown={Countdown} registrationEnabled={registrationEnabled}/>}<Blocks route={route} document={document} position="bottom"/></main>
+    <main id="main-content" tabIndex={-1} className={home?"fn-main fn-home":"fn-main"}><Blocks route={route} document={document} position="top"/>{event?<EventPage event={event} lang={lang} document={document}/>:home ? <Home lang={lang} document={document}/> : program ? <Program lang={lang} document={document}/> : <InnerPage route={route} document={document} Countdown={Countdown} registrationEnabled={registrationEnabled} preview={preview}/>}<Blocks route={route} document={document} position="bottom"/></main>
     <Footer route={route} document={document}/>
     <PublicInteractions route={route} preview={preview} previewVersion={previewVersion}/>
   </div>;

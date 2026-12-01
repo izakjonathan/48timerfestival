@@ -1,5 +1,6 @@
 import React from 'react';
 import { imageKey } from './appearance.js';
+import {localFestivalHref} from './legacy-links.js';
 import Link from 'next/link';
 import pages from './pages.js';
 import { copy, copyLink } from './content-copy.js';
@@ -11,7 +12,7 @@ const logo = assets + '2021/01/48Timer2020LogoFritlagt_edited2.png';
 export const langFor = route => route.startsWith('/en/') ? 'en' : 'da';
 export const routeFor = (language, path = '') => (language === 'en' ? '/en/' : '/') + (path ? path + '/' : '');
 export const localized = (lang, da, en) => lang === 'da' ? da : en;
-export const originalImage = url => archivedMedia[imageKey(url)] ?? url;
+export const originalImage = url => archivedMedia[imageKey(url)] ?? localFestivalHref(url);
 export const image = (document, url) => document.images?.[imageKey(url)] ?? originalImage(url);
 export const background = (document, key, fallback) => ({ backgroundColor: document.sectionBackgrounds?.[key] ?? fallback });
 export const optimized = (src, width, quality = 75) => {
@@ -25,6 +26,7 @@ const navLinks = (lang,document) => [
 ].map(key=>({key,...copyLink(document,'shared.'+lang,key)}));
 
 export function SiteLink({href,children,...props}) {
+  href=localFestivalHref(href);
   const route=href?.split(/[?#]/)[0];
   if(route&&(Object.hasOwn(pages,route.endsWith('/')?route:route+'/')||/^\/(?:en\/)?program\/event\/[a-f0-9-]{36}\/$/.test(route))&&!props.target&&!props.download)return <Link href={href} {...props}>{children}</Link>;
   return <a href={href} {...props}>{children}</a>;
