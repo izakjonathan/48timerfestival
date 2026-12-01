@@ -29,7 +29,7 @@ export default function SponsorSlideshow({slides,lang}) {
     const timer=setTimeout(()=>setActive(index=>(index+1)%slides.length),2000);
     return()=>clearTimeout(timer);
   },[active,reducedMotion,focused,visible,pageVisible,hovering,slides.length]);
-  return <div ref={root} className="fn-sponsor-slideshow" role="region" aria-roledescription={en?'carousel':'diasshow'}
+  return <div ref={root} className="fn-sponsor-slideshow" data-fn-reveal="media" role="region" aria-roledescription={en?'carousel':'diasshow'}
     aria-label={en?'Festival sponsors':'Festivalens sponsorer'}
     onPointerEnter={e=>{if(e.pointerType==='mouse')setHovering(true);}} onPointerLeave={()=>setHovering(false)}
     onFocusCapture={()=>setFocused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>

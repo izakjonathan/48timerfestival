@@ -13,7 +13,7 @@ export default function Gallery({images,lang}) {
     if(active!==null && !dialog.current?.open)dialog.current?.showModal();
   },[active]);
   return <>
-    <div className="fn-gallery">{images.map((item,index)=><button type="button" className="fn-gallery-picture" key={index}
+    <div className="fn-gallery" data-fn-stagger>{images.map((item,index)=><button type="button" className="fn-gallery-picture" data-fn-reveal="media" key={index}
       aria-label={localized(lang,'Åbn billede ','Open photo ')+(index+1)}
       onClick={event=>{trigger.current=event.currentTarget;setActive(index);}}>
       <img src={optimized(item.src,384)} srcSet={[384,640,828].map(w=>optimized(item.src,w)+' '+w+'w').join(', ')} sizes="(max-width: 700px) 45vw, 32vw" data-original={item.src} style={focusStyle(item.focus)} alt={item.alt||localized(lang,'Festivalfoto','Festival photo')} loading="lazy" decoding="async"/>

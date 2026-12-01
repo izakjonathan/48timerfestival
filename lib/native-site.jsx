@@ -43,10 +43,10 @@ function Picture({ src, alt, sizes, eager = false, className, mobile, focus }) {
 
 function Countdown({ lang, document, sectionId = 'countdown' }) {
   return <section className="fn-section fn-countdown" style={background(document,sectionId,'var(--fn-yellow)')}>
-    <div className="fn-wrap" data-fn-reveal>
-      <h2 className="fn-display">{copy(document,'shared.'+lang,'countdown.heading')}</h2>
-      <div className="fn-countdown-grid" data-fn-countdown data-date={countdownDate(festivalDates(document))}>
-        {[['days','Dage','Days'],['hours','Timer','Hours'],['minutes','Minutter','Minutes'],['seconds','Sekunder','Seconds']].map(([key,da,en]) => <div key={key}><strong data-unit={key}>–</strong><span>{localized(lang,da,en)}</span></div>)}
+    <div className="fn-wrap">
+      <h2 className="fn-display" data-fn-reveal="heading">{copy(document,'shared.'+lang,'countdown.heading')}</h2>
+      <div className="fn-countdown-grid" data-fn-stagger data-fn-countdown data-date={countdownDate(festivalDates(document))}>
+        {[['days','Dage','Days'],['hours','Timer','Hours'],['minutes','Minutter','Minutes'],['seconds','Sekunder','Seconds']].map(([key,da,en]) => <div key={key} data-fn-reveal><strong data-unit={key}>–</strong><span>{localized(lang,da,en)}</span></div>)}
       </div>
     </div>
   </section>;
@@ -73,11 +73,11 @@ function Home({ lang, document }) {
       <div className="fn-ticker-track" aria-hidden="true">{[0,1].map(copy => <div key={copy}>{[0,1,2,3].map(i => <span key={i}>{dateLabel.toUpperCase()} <b aria-hidden="true">·</b> NØRREBRO</span>)}</div>)}</div>
     </div>
     <section className="fn-section fn-home-program" style={background(document,'/et_pb_section_2','var(--fn-coral)')}>
-      <div className="fn-wrap fn-program-promo" data-fn-reveal>
-        <h2 className="fn-display">{text('program.heading')}</h2>
-        <div><h3>{text(events.length?'program.available':'program.coming')}</h3>
-          <p>{text(events.length?'program.availableBody':'program.comingBody')}</p>
-          <div className="fn-actions">
+      <div className="fn-wrap fn-program-promo">
+        <h2 className="fn-display" data-fn-reveal="heading">{text('program.heading')}</h2>
+        <div data-fn-stagger><h3 data-fn-reveal="heading">{text(events.length?'program.available':'program.coming')}</h3>
+          <p data-fn-reveal>{text(events.length?'program.availableBody':'program.comingBody')}</p>
+          <div className="fn-actions" data-fn-reveal>
             {events.length ? <Button href={link('program.button').href}>{link('program.button').text}</Button> : <Button href={link('program.facebook').href}>{link('program.facebook').text}</Button>}
           </div>
         </div>
@@ -86,21 +86,21 @@ function Home({ lang, document }) {
     <section className="fn-section fn-home-explore" style={{...exploreBackground, '--fn-tile-caption':exploreBackground.backgroundColor}}>
       <div className="fn-wrap">
         <h2 className="fn-sr-only">{text('explore.heading')}</h2>
-        <div className="fn-cards">
-          {['card.participate','card.program','card.gallery'].map((key,index) => <SiteLink className="fn-card" data-fn-reveal key={key} href={link(key).href}><Picture src={image(document,photos[index])} focus={document.imageFocus?.[imageKey(photos[index])]} alt="" sizes="(max-width: 700px) 90vw, 32vw"/><div><h3>{link(key).text}</h3><Arrow/></div></SiteLink>)}
+        <div className="fn-cards" data-fn-stagger>
+          {['card.participate','card.program','card.gallery'].map((key,index) => <SiteLink className="fn-card" data-fn-reveal="media" key={key} href={link(key).href}><Picture src={image(document,photos[index])} focus={document.imageFocus?.[imageKey(photos[index])]} alt="" sizes="(max-width: 700px) 90vw, 32vw"/><div><h3>{link(key).text}</h3><Arrow/></div></SiteLink>)}
         </div>
-        <div className="fn-about" data-fn-reveal>
-          <h2>{text('about.heading')}</h2>
+        <div className="fn-about">
+          <h2 data-fn-reveal="heading">{text('about.heading')}</h2>
           <div>
-            <p>{text('hero.intro')}</p>
-            <p>{text('about.body')}</p>
+            <p data-fn-reveal>{text('hero.intro')}</p>
+            <p data-fn-reveal>{text('about.body')}</p>
           </div>
         </div>
       </div>
     </section>
     <section className="fn-section fn-sponsors fn-home-sponsors" style={background(document,'/et_pb_section_4','var(--fn-teal)')}>
-      <div className="fn-wrap" data-fn-reveal>
-        <h2 className="fn-display">{text('sponsors.heading')}</h2>
+      <div className="fn-wrap">
+        <h2 className="fn-display" data-fn-reveal="heading">{text('sponsors.heading')}</h2>
         <SponsorSlideshow lang={lang} slides={sponsors.map(([name,src])=>{const original=image(document,assets+src);return {name,original,src:optimized(original,640)};})}/>
       </div>
     </section>
@@ -122,11 +122,11 @@ function Program({ lang, document }) {
   const venues = [...new Set(events.map(event => event.venue))].sort((a,b) => a.localeCompare(b));
   const en = lang === 'en';
   return <>
-    <section className="fn-program-banner" style={background(document,'/program/et_pb_section_0','var(--fn-teal)')}><div className="fn-wrap"><p className="fn-eyebrow">{dateLabel} · Nørrebro</p><h1>{text('page.title')}</h1><p className="fn-lead">{text('page.intro')}</p></div></section>
+    <section className="fn-program-banner" style={background(document,'/program/et_pb_section_0','var(--fn-teal)')}><div className="fn-wrap"><p className="fn-eyebrow">{dateLabel} · Nørrebro</p><h1>{text('page.title')}</h1><p className="fn-lead" data-fn-reveal>{text('page.intro')}</p></div></section>
     <section className="fn-section fn-program" style={background(document,'/program/et_pb_section_1','var(--fn-yellow)')}>
       <div className="fn-wrap">
         {events.length ? <>
-          <form className="fn-filters" data-fn-filters>
+          <form className="fn-filters" data-fn-filters data-fn-reveal>
             <label>{localized(lang,'Søg','Search')}<input name="search" type="search" placeholder={localized(lang,'Arrangement eller sted','Event or venue')}/></label>
             <label>{localized(lang,'Dag','Day')}<select name="day"><option value="">{localized(lang,'Alle dage','All days')}</option>{festivalDaysFor(dates).map(day => <option key={day} value={day}>{dayLabel(day,lang)}</option>)}</select></label>
             <label>{localized(lang,'Kategori','Category')}<select name="category"><option value="">{localized(lang,'Alle kategorier','All categories')}</option>{Object.entries(categories).map(([id,name])=><option value={id} key={id}>{name[lang]}</option>)}</select></label>
@@ -134,8 +134,8 @@ function Program({ lang, document }) {
             <button type="reset">{localized(lang,'Nulstil','Reset')}</button>
           </form>
           <p className="fn-results" data-fn-results aria-live="polite" data-label={localized(lang,'arrangementer','events')}>{events.length} {localized(lang,'arrangementer','events')}</p>
-          <div className="fn-event-grid">
-            {events.map(event => <article className="fn-event" key={event.id} data-fn-event data-day={event.day} data-category={event.category} data-venue={event.venue}>
+          <div className="fn-event-grid" data-fn-stagger>
+            {events.map(event => <article className="fn-event" key={event.id} data-fn-reveal data-fn-event data-day={event.day} data-category={event.category} data-venue={event.venue}>
               <div className="fn-event-meta"><span>{categories[event.category][lang]}</span><span>{dayLabel(event.day,lang)} · {event.start}{event.end && '–'+event.end}</span></div>
               <h2><SiteLink href={eventRoute(event.id,lang)}>{en ? event.titleEn : event.titleDa}</SiteLink></h2><p className="fn-event-venue">{event.venue}{event.address && ' · ' + event.address}</p>
               {(en ? event.descriptionEn : event.descriptionDa) && <p>{en ? event.descriptionEn : event.descriptionDa}</p>}
@@ -143,7 +143,7 @@ function Program({ lang, document }) {
             </article>)}
           </div>
           <p data-fn-no-results hidden>{localized(lang,'Ingen arrangementer matcher dine filtre.','No events match your filters.')}</p>
-        </> : <div className="fn-empty-program"><h2 className="fn-display">{text('empty.heading')}</h2><p>{text('empty.body')}</p><div className="fn-actions"><Button href={link('empty.participate').href}>{link('empty.participate').text}</Button><Button secondary href={link('empty.facebook').href}>{link('empty.facebook').text}</Button></div></div>}
+        </> : <div className="fn-empty-program" data-fn-stagger><h2 className="fn-display" data-fn-reveal="heading">{text('empty.heading')}</h2><p data-fn-reveal>{text('empty.body')}</p><div className="fn-actions" data-fn-reveal><Button href={link('empty.participate').href}>{link('empty.participate').text}</Button><Button secondary href={link('empty.facebook').href}>{link('empty.facebook').text}</Button></div></div>}
       </div>
     </section>
     <Countdown lang={lang} document={document}/>
@@ -152,7 +152,7 @@ function Program({ lang, document }) {
 
 function EventPage({event,lang,document}){
  const en=lang==='en';const schema=eventSchema(event,lang,document);
- return <><section className="fn-program-banner" style={{backgroundColor:'var(--fn-teal)'}}><div className="fn-wrap"><SiteLink className="fn-text-link" href={routeFor(lang,'program')}>{localized(lang,'Tilbage til program','Back to programme')}</SiteLink><p className="fn-eyebrow">{categories[event.category][lang]} · {dayLabel(event.day,lang)} · {event.start}{event.end&&'–'+event.end}</p><h1>{en?event.titleEn:event.titleDa}</h1></div></section><section className="fn-section" style={{backgroundColor:'var(--fn-yellow)'}}><div className="fn-wrap fn-block-copy"><h2>{event.venue}</h2><p>{event.address}</p><p style={{whiteSpace:'pre-line'}}>{en?event.descriptionEn:event.descriptionDa}</p>{event.link&&<Button href={event.link}>{localized(lang,'Læs mere','More information')}</Button>}</div></section>{schema&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,'\\u003c')}}/>}</>;
+ return <><section className="fn-program-banner" style={{backgroundColor:'var(--fn-teal)'}}><div className="fn-wrap"><SiteLink className="fn-text-link" href={routeFor(lang,'program')}>{localized(lang,'Tilbage til program','Back to programme')}</SiteLink><p className="fn-eyebrow">{categories[event.category][lang]} · {dayLabel(event.day,lang)} · {event.start}{event.end&&'–'+event.end}</p><h1>{en?event.titleEn:event.titleDa}</h1></div></section><section className="fn-section" style={{backgroundColor:'var(--fn-yellow)'}}><div className="fn-wrap fn-block-copy"><h2 data-fn-reveal="heading">{event.venue}</h2><p data-fn-reveal>{event.address}</p><p data-fn-reveal style={{whiteSpace:'pre-line'}}>{en?event.descriptionEn:event.descriptionDa}</p>{event.link&&<Button data-fn-reveal href={event.link}>{localized(lang,'Læs mere','More information')}</Button>}</div></section>{schema&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,'\\u003c')}}/>}</>;
 }
 
 export function nativeTheme(document) {

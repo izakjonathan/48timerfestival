@@ -17,14 +17,14 @@ export function EventRegistration({lang,dates}) {
     ['entry.1438864623','Sted','Venue','text',true],
     ['entry.1945692771','Adresse','Address','text',true],
   ];
-  const field=([name,da,en,type,required,max,autoComplete])=><label key={name}>{localized(lang,da,en)}{required?' *':''}
+  const field=([name,da,en,type,required,max,autoComplete])=><label key={name} data-fn-reveal>{localized(lang,da,en)}{required?' *':''}
     {type==='textarea'?<textarea name={name} rows={4} required={required} maxLength={max}/>:<input name={name} type={type} required={required} autoComplete={autoComplete}/>}
   </label>;
-  const choice=(id,da,en)=><label>{localized(lang,da,en)} *<select name={'entry.'+id} required defaultValue=""><option value="">{localized(lang,'Vælg','Choose')}</option><option value="Ja">{localized(lang,'Ja','Yes')}</option><option value="Nej">{localized(lang,'Nej','No')}</option></select></label>;
+  const choice=(id,da,en)=> <label data-fn-reveal>{localized(lang,da,en)} *<select name={'entry.'+id} required defaultValue=""><option value="">{localized(lang,'Vælg','Choose')}</option><option value="Ja">{localized(lang,'Ja','Yes')}</option><option value="Nej">{localized(lang,'Nej','No')}</option></select></label>;
   return <form className="fn-form festival-registration" method="post" action={googleForm+'/formResponse'}>
-    <h2>{localized(lang,'Tilmeld dit arrangement','Register your event')}</h2>
+    <h2 data-fn-reveal="heading">{localized(lang,'Tilmeld dit arrangement','Register your event')}</h2>
     {fields.map(field)}
-    <label>{localized(lang,'Dag og tid for arrangementet','Event date and time')} ({formatDates(dates,lang)})
+    <label data-fn-reveal>{localized(lang,'Dag og tid for arrangementet','Event date and time')} ({formatDates(dates,lang)})
       <input type="datetime-local" value={date} onInput={event=>setDate(event.currentTarget.value)} onChange={event=>setDate(event.target.value)}/>
     </label>
     {['year','month','day','hour','minute'].map((part,index)=><input type="hidden" key={part} name={'entry.851811512_'+part} value={parts[index]??''} disabled={!date}/>)}
@@ -32,9 +32,9 @@ export function EventRegistration({lang,dates}) {
     {field(['entry.1284428325','Telefon','Phone','tel',true,undefined,'tel'])}
     {choice(1699270401,'Kræves der tilmelding?','Is advance registration required?')}
     {field(['entry.2136359849','Link til Facebook-event','Facebook event link','url'])}
-    <label className="fn-form-checkbox"><input type="checkbox" name="emailReceipt" value="true"/>{localized(lang,'Send mig en kopi af mine svar','Send me a copy of my responses')}</label>
-    <button className="fn-button" type="submit">{localized(lang,'Send tilmelding','Submit registration')}</button>
-    <a className="fn-text-link" href={googleForm+'/viewform'}>{localized(lang,'Åbn formularen hos Google','Open the form on Google')}</a>
+    <label className="fn-form-checkbox" data-fn-reveal><input type="checkbox" name="emailReceipt" value="true"/>{localized(lang,'Send mig en kopi af mine svar','Send me a copy of my responses')}</label>
+    <button className="fn-button" data-fn-reveal type="submit">{localized(lang,'Send tilmelding','Submit registration')}</button>
+    <a className="fn-text-link" data-fn-reveal href={googleForm+'/viewform'}>{localized(lang,'Åbn formularen hos Google','Open the form on Google')}</a>
   </form>;
 }
 
@@ -59,17 +59,17 @@ export function VolunteerRegistration({lang,route}) {
   },[route]);
   const original='https://www.48timerfestival.dk'+route;
   return <form className="fn-form fn-volunteer-form" action={challenge?.action??original} method="post">
-    <label>{localized(lang,'Navn','Name')} *<input name="et_pb_contact_navn_0" autoComplete="name" required/></label>
-    <label>{localized(lang,'E-mailadresse','Email address')} *<input name="et_pb_contact_email_0" type="email" autoComplete="email" required/></label>
-    <label>{localized(lang,'Telefonnummer','Phone number')} *<input name="et_pb_contact_telefonnummer_0" type="tel" autoComplete="tel" required/></label>
-    <fieldset className="fn-form-teams"><legend>Team *</legend>{teams.map(([value,da,en])=><label key={value}><input type="checkbox" checked={selected.includes(value)} onChange={event=>setSelected(previous=>event.target.checked?[...previous,value]:previous.filter(item=>item!==value))}/>{localized(lang,da,en)}</label>)}</fieldset>
+    <label data-fn-reveal>{localized(lang,'Navn','Name')} *<input name="et_pb_contact_navn_0" autoComplete="name" required/></label>
+    <label data-fn-reveal>{localized(lang,'E-mailadresse','Email address')} *<input name="et_pb_contact_email_0" type="email" autoComplete="email" required/></label>
+    <label data-fn-reveal>{localized(lang,'Telefonnummer','Phone number')} *<input name="et_pb_contact_telefonnummer_0" type="tel" autoComplete="tel" required/></label>
+    <fieldset className="fn-form-teams" data-fn-reveal><legend>Team *</legend>{teams.map(([value,da,en])=><label key={value}><input type="checkbox" checked={selected.includes(value)} onChange={event=>setSelected(previous=>event.target.checked?[...previous,value]:previous.filter(item=>item!==value))}/>{localized(lang,da,en)}</label>)}</fieldset>
     <input type="hidden" name="et_pb_contact_team_0" value={selected.join(', ')}/>
-    <label>{localized(lang,'Besked','Message')} *<textarea name="et_pb_contact_besked_0" rows={5} required/></label>
+    <label data-fn-reveal>{localized(lang,'Besked','Message')} *<textarea name="et_pb_contact_besked_0" rows={5} required/></label>
     {challenge ? <>
       {Object.entries(challenge.hidden).map(([name,value])=><input key={name} type="hidden" name={name} value={value}/>)}
       {challenge.question && <label>{localized(lang,'Kontrolspørgsmål','Verification question')}: {challenge.question} = ?<input name="et_pb_contact_captcha_0" inputMode="numeric" autoComplete="off" required/></label>}
     </> : <p role="status">{failed?localized(lang,'Tilmeldingsformularen kunne ikke indlæses. Brug det oprindelige link nedenfor.','The registration form could not be loaded. Use the original form link below.'):localized(lang,'Indlæser tilmeldingsformular…','Loading registration form…')}</p>}
-    <button className="fn-button" type="submit" name="et_builder_submit_button" disabled={!challenge||!selected.length}>{localized(lang,'Indsend','Submit')}</button>
+    <button className="fn-button" data-fn-reveal type="submit" name="et_builder_submit_button" disabled={!challenge||!selected.length}>{localized(lang,'Indsend','Submit')}</button>
     <a className="fn-text-link" href={original}>{localized(lang,'Åbn den oprindelige tilmeldingsformular','Open the original registration form')}</a>
   </form>;
 }

@@ -25,7 +25,7 @@ const editFor = (document,route,key) => key ? document[route]?.[key] ?? {} : {};
 const asset = (document,route,module) => document.images?.[imageKey(module.src)] ??
   editFor(document,route,module.key).value ?? originalImage(module.src);
 const linkAsset=(document,href)=>href?.startsWith('/festival-assets/wp-content/uploads/')?image(document,href):href;
-function rich(nodes,document,route,prefix) {
+function rich(nodes,document,route,prefix,reveal=false) {
   return nodes.map((node,index)=>{
     const key=prefix+'.'+index;
     if(typeof node==='string')return contentValue(document,route,key,node);
@@ -37,7 +37,8 @@ function rich(nodes,document,route,prefix) {
       if(!href)return <span key={index}>{children}</span>;
       return <SiteLink key={index} href={href} {...(node.external?{target:'_blank',rel:'noreferrer'}:{})}>{children}</SiteLink>;
     }
-    return React.createElement(node.tag,{key:index},children);
+    const motion=reveal&&/^(?:h[1-6]|p|ul|ol|blockquote|address|table|div)$/.test(node.tag)?{"data-fn-reveal":/^h[1-6]$/.test(node.tag)?"heading":""}:{};
+    return React.createElement(node.tag,{key:index,...motion},children);
   });
 }
 function hasHeading(nodes) {
@@ -54,18 +55,18 @@ function Module({module,route,document,prefix}) {
   switch(module.type){
     case 'text':
     case 'breadcrumb': {
-      const text=rich(module.children,document,route,prefix);
-      return module.href?<SiteLink className="fn-inner-card" href={contentHref(document,route,prefix+".link",module.href)}>{text}</SiteLink>:<div className={module.type==='breadcrumb'?'fn-breadcrumb':'fn-rich'}>{text}</div>;
+      const text=rich(module.children,document,route,prefix,!module.href);
+      return module.href?<SiteLink className="fn-inner-card" data-fn-reveal href={contentHref(document,route,prefix+".link",module.href)}>{text}</SiteLink>:<div className={module.type==='breadcrumb'?'fn-breadcrumb':'fn-rich'}>{text}</div>;
     }
     case 'image':{
       const src=asset(document,route,module);
       const photo=<Photo src={src} alt={module.alt} focus={document.imageFocus?.[imageKey(module.src)]}/>;
-      return <div className="fn-press-image">{module.href?<a href={linkAsset(document,module.href)}>{photo}</a>:photo}</div>;
+      return <div className="fn-press-image" data-fn-reveal="media">{module.href?<a href={linkAsset(document,module.href)}>{photo}</a>:photo}</div>;
     }
     case 'button': {
-      return <Button href={linkAsset(document,contentHref(document,route,prefix+".button",module.href,module.key))}>{contentValue(document,route,prefix+".button",module.title,module.key)}</Button>;
+      return <Button data-fn-reveal href={linkAsset(document,contentHref(document,route,prefix+".button",module.href,module.key))}>{contentValue(document,route,prefix+".button",module.title,module.key)}</Button>;
     }
-    case 'location': return <a className="fn-location" href={contentHref(document,route,prefix+".link",module.href)} target="_blank" rel="noreferrer" aria-label={localized(lang,'Vis på kort','Show on map')}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></a>;
+    case 'location': return <a className="fn-location" data-fn-reveal href={contentHref(document,route,prefix+".link",module.href)} target="_blank" rel="noreferrer" aria-label={localized(lang,'Vis på kort','Show on map')}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></a>;
     case 'gallery': return <Gallery lang={lang} images={module.images.map(item=>{
       const src=asset(document,route,item);
       return {...item,src,focus:document.imageFocus?.[imageKey(item.src)],full:document.images?.[imageKey(item.src)] || editFor(document,route,item.key).value || image(document,item.full)};
@@ -81,10 +82,10 @@ function VolunteerLanding({lang,document}) {
   const text=key=>copy(document,route,key),link=key=>copyLink(document,route,key);
   return <section className="fn-section" style={background(document,'/bliv-frivillig/content','var(--fn-teal)')}>
     <div className="fn-wrap">
-      <h1 className="fn-inner-title">{text('page.title')}</h1>
-      <p className="fn-lead">{text('page.intro')}</p>
-      <div className="fn-inner-link-grid">
-        {['team.photo','team.pr','team.technical'].map(key=><Button key={key} href={link(key).href}>{link(key).text}</Button>)}
+      <h1 className="fn-inner-title" data-fn-reveal="heading">{text('page.title')}</h1>
+      <p className="fn-lead" data-fn-reveal>{text('page.intro')}</p>
+      <div className="fn-inner-link-grid" data-fn-stagger>
+        {['team.photo','team.pr','team.technical'].map(key=><Button key={key} data-fn-reveal href={link(key).href}>{link(key).text}</Button>)}
       </div>
       <p><SiteLink className="fn-text-link" href={link("team.other").href}>{link("team.other").text}</SiteLink></p>
     </div>
@@ -94,8 +95,8 @@ function PartnerLanding({lang,document}) {
   const route=routeFor(lang,'bliv-partner');
   const text=key=>copy(document,route,key),link=key=>copyLink(document,route,key);
   return <section className="fn-section fn-inner-content" style={background(document,'/bliv-partner/content','var(--fn-coral)')}><div className="fn-wrap">
-    <h1 className="fn-inner-title">{text('page.title')}</h1>
-    <p className="fn-lead">{text('page.intro')}</p>
+    <h1 className="fn-inner-title" data-fn-reveal="heading">{text('page.title')}</h1>
+    <p className="fn-lead" data-fn-reveal>{text('page.intro')}</p>
     <div className="fn-actions"><Button href={link('page.contact').href}>{link('page.contact').text}</Button><Button secondary href={link('page.info').href}>{link('page.info').text}</Button></div>
   </div></section>;
 }
@@ -117,8 +118,8 @@ export default function InnerPage({route,document,Countdown}) {
         {canonical==='/bliv-frivillig/'&&<VolunteerLanding lang={lang} document={document}/>}
       </React.Fragment>;
       return <section className="fn-section fn-inner-content" key={section.id} style={background(document,section.id,section.color)}>
-        <div className="fn-wrap" data-fn-reveal>
-          {missingTitle&&index===firstContent&&<h1 className="fn-inner-title">{copy(document,route,'page.title')||pageName(route)}</h1>}
+        <div className="fn-wrap">
+          {missingTitle&&index===firstContent&&<h1 className="fn-inner-title" data-fn-reveal="heading">{copy(document,route,'page.title')||pageName(route)}</h1>}
           {section.rows.map((row,i)=><div className={'fn-inner-row fn-cols-'+row.length} key={i}>{row.map((column,j)=><div className="fn-inner-column" key={j}>{column.map((module,k)=><Module key={k} prefix={"body."+[index,i,j,k].join(".")} module={module} route={route} document={document}/>)}</div>)}</div>)}
         </div>
       </section>;

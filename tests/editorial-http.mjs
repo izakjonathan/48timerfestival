@@ -36,6 +36,9 @@ for(const path of initial.pages){
  assert.ok($('meta[property="og:image"]').attr('content'),path);
  assert.equal($('meta[name=theme-color]').length,1,path);
  assert.equal($('.fn-header-floating').length,1,path);
+ assert.equal($('.fn-mobile-nav[hidden][inert]').length,1,path);
+ assert.equal($('.fn-footer-info[data-fn-reveal]').length,1,path);
+ assert.ok($('main [data-fn-reveal]').length>0,path);
  assert.equal($('.fn-desktop-nav').length,0,path);
  assert.equal($('.fn-header-floating .fn-menu-toggle').length,1,path);
  assert.equal($('.fn-header-floating .fn-languages a').length,2,path);
@@ -60,6 +63,9 @@ for(const path of initial.pages){
    assert.equal($('.fn-footer-home').length,1);
    assert.equal($('.fn-home-program .fn-program-promo .fn-actions a').length,1);
    assert.equal($('.fn-home-explore .fn-card').length,3);
+   assert.equal($('.fn-home-explore .fn-card[data-fn-reveal=media]').length,3);
+   assert.equal($('.fn-home-program h2[data-fn-reveal=heading]').length,1);
+   assert.equal($('.fn-home-poster [data-fn-reveal]').length,0);
    assert.equal($('.fn-home-explore .fn-about').length,1);
    assert.equal($('.fn-home-sponsors .fn-sponsor-slide img').length,9);
    assert.equal($('.fn-sponsor-slide[data-active=true]').length,1);
@@ -74,6 +80,7 @@ for(const path of initial.pages){
    const form=$('.festival-registration');
    assert.match(form.attr('action'),/docs.google.com\/forms/);
    assert.equal(form.find('input[name=emailAddress][type=email][required]').length,1);
+   assert.ok(form.find('label[data-fn-reveal]').length>=12);
    assert.equal(form.find('input[name=emailReceipt][type=checkbox]').length,1);
    assert.equal(form.find('textarea[name="entry.277525198"]').attr('maxlength'),'650');
    for(const name of ['entry.1571165280','entry.1224255946','entry.1438864623','entry.1945692771','entry.1284428325','entry.529466372','entry.1699270401']){

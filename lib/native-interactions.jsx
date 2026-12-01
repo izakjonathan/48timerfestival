@@ -1,10 +1,11 @@
 'use client';
 import {useEffect} from 'react';
+import {mountMenu,mountScrollReveal} from './public-motion.js';
 export default function PublicInteractions({route,preview=false}) {
   useEffect(()=>{
   const controller=new AbortController();
   const signal=controller.signal;
-  let observer,tickerObserver,timer,analyticsTimer;
+  let tickerObserver,timer,analyticsTimer;
   if(!preview&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'&&!navigator.globalPrivacyControl){
     analyticsTimer=setTimeout(()=>{if(!document.hidden)fetch('/api/analytics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:route}),keepalive:true}).catch(()=>{});},1500);
   }
@@ -14,9 +15,7 @@ export default function PublicInteractions({route,preview=false}) {
   }
 
   const header = document.querySelector('[data-fn-header]');
-  const toggle = header?.querySelector('.fn-menu-toggle');
-  const menu = header?.querySelector('.fn-mobile-nav');
-  let closeTimer,themeFrame=0;
+  let themeFrame=0;
   const previousRootColor=document.documentElement.style.backgroundColor;
   const previousBodyColor=document.body.style.backgroundColor;
   const themeSections=[...document.querySelectorAll('.fn-main > section,.fn-main > .fn-ticker,.fn-footer,.fn-copyright')];
@@ -24,11 +23,11 @@ export default function PublicInteractions({route,preview=false}) {
     themeFrame=0;
     if(preview||!header)return;
     let surface=header;
-    if(toggle?.getAttribute('aria-expanded')!=='true'){
+    if(!['open','closing'].includes(header.dataset.fnMenuState)){
       surface=themeSections[0]??header;
       for(const section of themeSections){const rect=section.getBoundingClientRect();if(rect.top<=1&&rect.bottom>1)surface=section;}
     }
-    const color=getComputedStyle(surface).backgroundColor;
+    const color=surface===header&&['open','closing'].includes(header.dataset.fnMenuState)?getComputedStyle(header).getPropertyValue('--fn-yellow').trim():getComputedStyle(surface).backgroundColor;
     const meta=document.querySelector('meta[name="theme-color"]');
     if(color&&color!=='transparent'&&color!=='rgba(0, 0, 0, 0)'){
       if(meta&&meta.content!==color)meta.content=color;
@@ -44,35 +43,8 @@ export default function PublicInteractions({route,preview=false}) {
     scheduleBrowserColor();
   }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  function setMenu(open, immediate = false) {
-    if (!menu) return;
-    clearTimeout(closeTimer);
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? toggle.dataset.closeLabel : toggle.dataset.openLabel);
-    scheduleBrowserColor();
-    if (open) {
-      menu.hidden = false; menu.inert = false;
-      delete menu.dataset.closing; menu.dataset.open = '';
-      document.body.style.overflow = 'hidden';
-      menu.querySelector('a')?.focus({ preventScroll: true });
-      return;
-    }
-    menu.inert = true; delete menu.dataset.open;
-    const finish = () => { menu.hidden = true; delete menu.dataset.closing; document.body.style.overflow = ''; };
-    if (immediate || reduced.matches || menu.hidden) finish();
-    else { menu.dataset.closing = ''; closeTimer = setTimeout(finish,230); }
-  }
-  toggle?.addEventListener('click', () => setMenu(toggle.getAttribute('aria-expanded') !== 'true'), {signal});
-  document.addEventListener('keydown', event => {
-    if (toggle?.getAttribute('aria-expanded') !== 'true') return;
-    if (event.key === 'Escape') { setMenu(false); toggle.focus(); }
-    if (event.key === 'Tab') {
-      const targets = [toggle, ...header.querySelectorAll('.fn-languages a,.fn-logo'), ...menu.querySelectorAll('a')];
-      if (event.shiftKey && document.activeElement === targets[0]) { event.preventDefault(); targets.at(-1).focus(); }
-      if (!event.shiftKey && document.activeElement === targets.at(-1)) { event.preventDefault(); targets[0].focus(); }
-    }
-  },{signal});
-  addEventListener('pageshow', event => { if (event.persisted) setMenu(false,true); },{signal});
+  const disposeMenu=mountMenu({header,main:document.querySelector('.fn-main'),footer:document.querySelector('.fn-footer'),reduced,signal,onChange:scheduleBrowserColor});
+  const disposeReveal=mountScrollReveal(document.querySelector('.fn-native'),{reduced,signal});
 
   function fallback(image) {
     if (!(image instanceof HTMLImageElement) || !image.dataset.original || image.dataset.failed) return;
@@ -116,12 +88,7 @@ export default function PublicInteractions({route,preview=false}) {
     form.addEventListener('reset', () => requestAnimationFrame(filter),{signal});
     form.addEventListener('submit', event => { event.preventDefault(); filter(); },{signal});
   }
-  if (!reduced.matches && 'IntersectionObserver' in window) {
-    observer = new IntersectionObserver(entries => entries.forEach(entry => {
-      if (entry.isIntersecting) { entry.target.classList.add('fn-reveal'); observer.unobserve(entry.target); }
-    }), { threshold: .12 });
-    document.documentElement.classList.add('fn-reveal-ready');
-    document.querySelectorAll('[data-fn-reveal]').forEach(element => observer.observe(element));
+  if ('IntersectionObserver' in window) {
     const ticker=document.querySelector('.fn-ticker');
     if(ticker){
       tickerObserver=new IntersectionObserver(entries=>entries.forEach(entry=>entry.target.toggleAttribute('data-offscreen',!entry.isIntersecting)));
@@ -130,10 +97,8 @@ export default function PublicInteractions({route,preview=false}) {
   }
   return ()=>{
     controller.abort();
-    clearTimeout(closeTimer);clearTimeout(analyticsTimer);clearInterval(timer);
-    observer?.disconnect();tickerObserver?.disconnect();
-    if(menu&&toggle)setMenu(false,true);
-    document.body.style.overflow='';
+    clearTimeout(analyticsTimer);clearInterval(timer);
+    tickerObserver?.disconnect();disposeReveal();disposeMenu();
     cancelAnimationFrame(themeFrame);
     if(!preview){document.documentElement.style.backgroundColor=previousRootColor;document.body.style.backgroundColor=previousBodyColor;}
   };

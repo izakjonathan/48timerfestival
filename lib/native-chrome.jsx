@@ -74,8 +74,8 @@ export function Footer({route,document}) {
   const footerKeys=['nav.program','nav.about','nav.gallery','nav.volunteer','nav.participate','nav.contact'];
   return <footer className={home?"fn-footer fn-footer-home":"fn-footer"} style={background(document,'footer','var(--fn-coral)')}>
     <div className="fn-wrap fn-footer-grid">
-      <div className="fn-footer-social"><SocialLinks lang={lang} document={document}/></div>
-      <div className="fn-footer-info">
+      <div className="fn-footer-social" data-fn-reveal><SocialLinks lang={lang} document={document}/></div>
+      <div className="fn-footer-info" data-fn-reveal>
         <h2>{copy(document,shared,'footer.name')}</h2>
         <p><strong>{copy(document,shared,'footer.organization')}</strong><br/>
           <span className="fn-footer-address">{address}</span><br/>
@@ -83,8 +83,8 @@ export function Footer({route,document}) {
           <SiteLink href={copyLink(document,shared,'footer.email').href}>{copy(document,shared,'footer.email')}</SiteLink>
         </p>
       </div>
-      <nav className="fn-footer-links" aria-label={localized(lang,'Links','Page links')}>
-        {footerKeys.map(key=>{const link=copyLink(document,shared,key);return <SiteLink key={key} href={link.href} aria-current={route===link.href?'page':undefined}>{link.text}</SiteLink>;})}
+      <nav className="fn-footer-links" data-fn-stagger aria-label={localized(lang,'Links','Page links')}>
+        {footerKeys.map(key=>{const link=copyLink(document,shared,key);return <SiteLink key={key} data-fn-reveal href={link.href} aria-current={route===link.href?'page':undefined}>{link.text}</SiteLink>;})}
       </nav>
     </div>
     <div className="fn-copyright" style={background(document,'copyright','var(--fn-teal)')}><div className="fn-wrap">{festivalDates(document).start.slice(0,4)} © {copy(document,shared,'footer.name')}</div></div>
