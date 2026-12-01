@@ -263,6 +263,7 @@ html:has(.fn-native) { background: var(--fn-coral); }
 .fn-location { display:grid; place-items:center; width:44px; height:44px; border:1px solid var(--fn-ink); border-radius:50%; }
 .fn-location svg { width:24px; height:24px; }
 .fn-form { display:grid; gap:18px; width:min(100%,760px); margin-inline:auto; padding:clamp(18px,4vw,40px); background:var(--fn-teal); border:1px solid var(--fn-ink); }
+.fn-form.festival-registration { margin-inline:0; padding:0; background:transparent; border:0; gap:clamp(18px,2.4vw,28px); }
 .fn-form label { display:grid; gap:6px; }
 .fn-form :is(input:not([type=hidden]):not([type=checkbox]),textarea,select) { box-sizing:border-box; font:inherit; color:var(--fn-ink); width:100%; min-width:0; min-height:46px; padding:10px 12px; background:var(--fn-yellow); border:1px solid var(--fn-ink); border-radius:0; }
 .fn-form :is(input,textarea):focus-visible { outline:2px solid var(--fn-ink); }
@@ -435,11 +436,12 @@ html:has(.fn-native) { background: var(--fn-coral); }
   position: relative;
   justify-self: center;
   margin: 12px;
-  padding-inline: 16px;
+  padding-inline: clamp(18px, 2vw, 26px);
   max-width: calc(100% - 24px);
   min-height: 0;
   text-align: center;
   background: var(--fn-tile-caption);
+  border-radius: 999px;
 }
 .fn-home-explore .fn-about {
   grid-template-columns: 1fr;
@@ -454,7 +456,7 @@ html:has(.fn-native) { background: var(--fn-coral); }
 /* Sponsors: the original two-second slideshow, without filled logo tiles. */
 .fn-home .fn-home-sponsors { padding-top: 0; }
 .fn-home-sponsors .fn-wrap { padding-top: clamp(36px, 5vw, 72px); }
-.fn-native .fn-home-sponsors .fn-wrap > h2 { font-size: clamp(1.5rem, 3vw, 2.8rem); border-top: 1px solid var(--fn-ink); padding-top: clamp(32px, 5vw, 68px); }
+.fn-native .fn-home-sponsors .fn-wrap > h2 { font-size: clamp(1.5rem, 3vw, 2.8rem); }
 .fn-sponsor-slideshow { max-width: 800px; margin: 24px auto 0; }
 .fn-sponsor-stage { display: grid; grid-template-areas: "logo"; align-items: center; min-height: clamp(200px, 30vw, 400px); }
 .fn-sponsor-slide {
