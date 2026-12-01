@@ -1,6 +1,35 @@
 'use client';
 import {useEffect} from 'react';
 import {mountMenu,mountScrollReveal} from './public-motion.js';
+// Use the rendered section colour (including editor overrides), not the document theme.
+function menuRgb(value){
+  const hex=/^#([\da-f]{3}|[\da-f]{6})$/i.exec(value.trim());
+  if(hex){
+    const digits=hex[1].length===3?[...hex[1]].map(c=>c+c).join(''):hex[1];
+    return [0,2,4].map(i=>parseInt(digits.slice(i,i+2),16));
+  }
+  const rgb=/^rgba?\(\s*(\d+(?:\.\d+)?)\s*[, ]\s*(\d+(?:\.\d+)?)\s*[, ]\s*(\d+(?:\.\d+)?)(?:\s*[,/]\s*(\d+(?:\.\d+)?))?\s*\)$/i.exec(value.trim());
+  return rgb&&(rgb[4]===undefined||Number(rgb[4])>=.99)?rgb.slice(1,4).map(Number):null;
+}
+function luminance(rgb){
+  const [r,g,b]=rgb.map(v=>{const c=v/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;});
+  return .2126*r+.7152*g+.0722*b;
+}
+function menuContrast(a,b){
+  const x=luminance(a),y=luminance(b);
+  return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+}
+export function menuInkFor(background,ink='#222453',yellow='#fff642',pink='#f43372'){
+  const bg=menuRgb(background);
+  if(!bg)return ink;
+  const candidates=[ink,yellow,pink].map(color=>({color,rgb:menuRgb(color)})).filter(c=>c.rgb).map(c=>({...c,contrast:menuContrast(bg,c.rgb)}));
+  // Pink is the festival's contrast accent on pale/yellow surfaces. On other
+  // surfaces prefer the most legible of the brand colours, including dark blue.
+  const accent=candidates.find(c=>c.color===pink);
+  if(luminance(bg)>=.7&&accent?.contrast>=3)return accent.color;
+  return candidates.sort((a,b)=>b.contrast-a.contrast)[0]?.color??ink;
+}
+
 export default function PublicInteractions({route,preview=false}) {
   useEffect(()=>{
   const controller=new AbortController();
@@ -15,13 +44,33 @@ export default function PublicInteractions({route,preview=false}) {
   }
 
   const header = document.querySelector('[data-fn-header]');
+  const toggle=header?.querySelector('.fn-menu-toggle');
   let themeFrame=0;
+  let lastMenuInk='';
   const previousRootColor=document.documentElement.style.backgroundColor;
   const previousBodyColor=document.body.style.backgroundColor;
   const themeSections=[...document.querySelectorAll('.fn-main > section,.fn-main > .fn-ticker,.fn-footer,.fn-copyright')];
   function syncBrowserColor(){
     themeFrame=0;
-    if(preview||!header)return;
+    if(!header)return;
+    const menuVisible=['open','closing'].includes(header.dataset.fnMenuState);
+    if(toggle){
+      const {left,top,width,height}=toggle.getBoundingClientRect();
+      const x=left+width/2,y=top+height/2;
+      let menuSurface=themeSections[0]??header;
+      for(const section of themeSections){
+        const rect=section.getBoundingClientRect();
+        if(rect.top<=y&&rect.bottom>y&&rect.left<=x&&rect.right>x)menuSurface=section;
+      }
+      const theme=getComputedStyle(header);
+      const ink=theme.getPropertyValue('--fn-ink').trim()||'#222453';
+      const yellow=theme.getPropertyValue('--fn-yellow').trim()||'#fff642';
+      const pink=theme.getPropertyValue('--fn-menu-accent').trim()||'#f43372';
+      const bg=menuVisible?yellow:getComputedStyle(menuSurface).backgroundColor;
+      const nextInk=menuInkFor(bg,ink,yellow,pink);
+      if(nextInk!==lastMenuInk){toggle.style.setProperty('--fn-menu-ink',nextInk);lastMenuInk=nextInk;}
+    }
+    if(preview)return;
     let surface=header;
     if(!['open','closing'].includes(header.dataset.fnMenuState)){
       surface=themeSections[0]??header;
@@ -37,14 +86,13 @@ export default function PublicInteractions({route,preview=false}) {
       document.body.style.backgroundColor=color;
     }
   }
-  function scheduleBrowserColor(){if(!preview&&!themeFrame)themeFrame=requestAnimationFrame(syncBrowserColor);}
-  if(!preview){
-    addEventListener('scroll',scheduleBrowserColor,{passive:true,signal});
-    addEventListener('resize',scheduleBrowserColor,{passive:true,signal});
-    addEventListener('pageshow',scheduleBrowserColor,{signal});
-    addEventListener('festival:motion-change',scheduleBrowserColor,{signal});
-    scheduleBrowserColor();
-  }
+  function scheduleBrowserColor(){if(!themeFrame)themeFrame=requestAnimationFrame(syncBrowserColor);}
+  addEventListener('scroll',scheduleBrowserColor,{passive:true,signal});
+  addEventListener('resize',scheduleBrowserColor,{passive:true,signal});
+  addEventListener('pageshow',scheduleBrowserColor,{signal});
+  addEventListener('load',scheduleBrowserColor,{signal});
+  addEventListener('festival:motion-change',scheduleBrowserColor,{signal});
+  scheduleBrowserColor();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const disposeMenu=mountMenu({header,main:document.querySelector('.fn-main'),footer:document.querySelector('.fn-footer'),reduced,signal,onChange:scheduleBrowserColor});
   const disposeReveal=mountScrollReveal(document.querySelector('.fn-native'),{reduced,signal});
@@ -103,6 +151,7 @@ export default function PublicInteractions({route,preview=false}) {
     clearTimeout(analyticsTimer);clearInterval(timer);
     tickerObserver?.disconnect();disposeReveal();disposeMenu();
     cancelAnimationFrame(themeFrame);
+    toggle?.style.removeProperty('--fn-menu-ink');
     if(!preview){document.documentElement.style.backgroundColor=previousRootColor;document.body.style.backgroundColor=previousBodyColor;}
   };
   },[route,preview]);

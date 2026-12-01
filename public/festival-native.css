@@ -1,5 +1,6 @@
 :root {
   --fn-ink: #222453;
+  --fn-menu-accent: #f43372;
   --fn-coral: var(--festival-2b141e, #ff533d);
   --fn-teal: var(--festival-b39a9b, #47c2c3);
   --fn-yellow: var(--festival-f9f5c7, #fff642);
@@ -49,7 +50,7 @@ html:has(.fn-native) { background: var(--fn-coral); }
 .fn-logo img { display: block; width: 100%; height: 100%; object-fit: contain; filter: url(#fn-logo-tint); }
 .fn-logo-filter { position: absolute; }
 .fn-menu-toggle { display: none; border: 0; background: transparent; height: 48px; width: 48px; position: relative; padding: 0; cursor: pointer; }
-.fn-menu-toggle span { width: 26px; height: 3px; position: absolute; left: 11px; top: calc(50% - 1.5px); background: var(--fn-ink); transition: transform 420ms var(--fn-motion-ease), opacity 220ms ease; }
+.fn-menu-toggle span { width: 26px; height: 3px; position: absolute; left: 11px; top: calc(50% - 1.5px); background-color: var(--fn-menu-ink, var(--fn-ink)); transition: transform 420ms var(--fn-motion-ease), opacity 220ms ease, background-color 320ms ease; }
 .fn-menu-toggle span:first-child { transform: translateY(-8px); }
 .fn-menu-toggle span:last-child { transform: translateY(8px); }
 .fn-menu-toggle[aria-expanded=true] span:first-child { transform: rotate(45deg); }
