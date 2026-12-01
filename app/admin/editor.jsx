@@ -2,7 +2,8 @@
 
 import { mediaLibrary } from '../../lib/editorial.js';
 import { BlockEditor, MediaSelect, FocalPoint, SEOEditor, HistoryEditor, AnalyticsEditor } from './editor-extras.jsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import LivePreview from './live-preview.jsx';
 import { blankEvent, categories, completeEvent } from '../../lib/program.js';
 import { defaultDates, festivalDates, festivalDaysFor, formatDates, validFestivalDates } from '../../lib/festival-dates.js';
 import { importProgramme, template } from '../../lib/program-import.js';
@@ -15,11 +16,23 @@ const numberOptions = (min, max, step, current, defaultValue) => [...new Set([
 ])].sort((a, b) => a - b);
 
 const languageFor = (path) => path.startsWith('/en/') ? 'English' : 'Dansk';
-const labelFor = (path) => {
-  if (path === '/en/') return 'Home';
-  if (path === '/') return 'Forside';
-  return path.split('/').filter(Boolean).at(-1).replaceAll('-', ' ');
+const pageLabels={
+  '/':['Forside','Home'],'/program/':['Program','Programme'],'/galleri/':['Galleri','Gallery'],'/kort/':['Festivalkort','Festival map'],
+  '/om-festivalen/':['Om festivalen','About the festival'],'/pressekit/':['Pressekit','Press kit'],'/kontakt-og-information/':['Kontakt og information','Contact & information'],
+  '/bliv-partner/':['Bliv partner','Partners'],'/bliv-frivillig/':['Bliv frivillig','Volunteer'],'/bliv-aktoer/':['Bliv aktør','Get involved'],
+  '/bliv-en-del-af-festivalen/':['Bliv en del af festivalen','Be part of the festival'],'/bliv-frivillig/fotograf-team/':['Fotograf-team','Photo team'],
+  '/bliv-frivillig/pr-kommunikation/':['PR & kommunikation','PR & communications'],'/bliv-frivillig/teknikservice/':['Teknikservice','Technical team'],
 };
+const labelFor=path=>pageLabels[path.startsWith('/en/')?path.slice(3):path]?.[path.startsWith('/en/')?1:0]??path;
+const workspaces=[
+  {id:'pages',name:'Pages',tabs:{content:'Content',blocks:'Sections',seo:'SEO'}},
+  {id:'design',name:'Design',tabs:{sections:'Backgrounds',fonts:'Typography'}},
+  {id:'festival',name:'Festival',tabs:{dates:'Festival dates',program:'Programme'}},
+  {id:'media',name:'Media',tabs:{images:'Images'}},
+  {id:'settings',name:'Settings',tabs:{history:'Publishing history',analytics:'Analytics'}},
+];
+const obsoleteHome=new Set(['hero.program','hero.participate','about.link']);
+const obsoleteShared=new Set(['footer.press','footer.map','footer.partner','footer.location']);
 const messages = { save: 'Draft saved.', publish: 'Published.', restore: 'Previous publication restored.' };
 
 export default function Editor() {
@@ -34,6 +47,16 @@ export default function Editor() {
   const [contentPath, setContentPath] = useState('/en/');
   const [programInput, setProgramInput] = useState('');
   const [importPreview, setImportPreview] = useState(null);
+  const [mobilePreview,setMobilePreview]=useState(false);
+  const [selectedSection,setSelectedSection]=useState(null);
+  const [selectedBlock,setSelectedBlock]=useState(null);
+  const dirty=useMemo(()=>Boolean(state)&&JSON.stringify(draft)!==JSON.stringify(state.draft),[draft,state]);
+  const workspace=workspaces.find(group=>Object.hasOwn(group.tabs,tab))??workspaces[0];
+  function chooseTab(next){setTab(next);setFilter('');setSelectedSection(null);setSelectedBlock(null);if(next==='program')setPath(path.startsWith('/en/')?'/en/program/':'/program/');if(next==='content')setContentPath(path);}
+  function changePage(next){setPath(next);setContentPath(next);setFilter('');setSelectedSection(null);setSelectedBlock(null);}
+  function selectPreview({section,block}){setMobilePreview(false);setFilter('');if(block){setTab('blocks');setSelectedSection(null);setSelectedBlock(block);}else if(section){setTab('sections');setSelectedBlock(null);setSelectedSection(section);}}
+  useEffect(()=>{if(!dirty)return;const warn=event=>{event.preventDefault();event.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty]);
+  useEffect(()=>{const id=selectedSection?'section-setting-'+selectedSection:selectedBlock?'block-setting-'+selectedBlock:null;if(!id)return;const frame=requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'nearest'}));return()=>cancelAnimationFrame(frame);},[selectedSection,selectedBlock,tab]);
   const dates = festivalDates(draft);
   const enteredDates = draft.festivalDates ?? defaultDates;
   const days = festivalDaysFor(dates);
@@ -171,37 +194,28 @@ export default function Editor() {
     return priority(first.label) - priority(second.label) || first.label.localeCompare(second.label);
   });
   const disabled = !state?.writable || pending || !datesValid;
-  const copyFields=(state?.contentCatalog?.[contentPath]??[]).map(field=>{
+  const copyFields=(state?.contentCatalog?.[contentPath]??[]).filter(field=>!(contentPath==='/'||contentPath==='/en/')||!obsoleteHome.has(field.key)).filter(field=>!contentPath.startsWith('shared.')||!obsoleteShared.has(field.key)).map(field=>{
     const edit={...(field.legacyKey?draft[contentPath]?.[field.legacyKey]:{}),...draft.content?.[contentPath]?.[field.key]};
     return {...field,edit};
   }).filter(field=>[field.label,field.edit.value??field.value,field.edit.href??field.href].some(value=>value?.toLowerCase().includes(filter.toLowerCase())));
   return <main className="editor">
     <header className="editor-header">
-      <div><p>48 Timer Festival</p><h1>Site editor</h1></div>
-      <a href={path} target="_blank" rel="noreferrer">View live site ↗</a>
+      <div><p>48TIMER Festival</p><h1>Site editor</h1></div>
+      <div className="editor-header-actions"><span className={'editor-draft-state'+(dirty?' is-dirty':'')}>{dirty?'Unsaved changes':state?'Draft saved':'Loading'}</span><button type="button" className="editor-mobile-toggle" aria-pressed={mobilePreview} onClick={()=>setMobilePreview(v=>!v)}>{mobilePreview?'Edit content':'Preview'}</button><a href={path} target="_blank" rel="noreferrer">Live site ↗</a></div>
     </header>
     <div className="editor-status" role="status">{status}</div>
     {state && <>
+      <nav className="editor-workspaces" aria-label="Editor workspaces">{workspaces.map(group=><button type="button" key={group.id} aria-pressed={workspace.id===group.id} onClick={()=>chooseTab(Object.keys(group.tabs)[0])}>{group.name}</button>)}</nav>
+      <div className={'editor-split'+(mobilePreview?' show-preview':'')}>
       <fieldset disabled={pending} className="editor-workspace" aria-label="Site settings">
         <section className="editor-fields">
-          <nav aria-label="Editor sections" className="editor-tabs">
-            {Object.entries({ content: 'Content', blocks: 'Blocks', sections: 'Design', images: 'Media', program: 'Program', seo:'SEO', history:'History', analytics:'Analytics' }).map(([key, title]) =>
-              <button key={key} type="button" aria-pressed={tab === key || (key==='sections'&&tab==='fonts')}
-                onClick={() => { setTab(key); setFilter(''); if (key === 'program') setPath('/en/program/'); if(key==='content')setPath(contentPath.startsWith('shared.')?(contentPath==='shared.en'?'/en/':'/'):contentPath); }}>{title}</button>
-            )}
-          </nav>
-          {['sections','fonts'].includes(tab)&&<nav className="editor-tabs editor-subtabs" aria-label="Design settings"><button type="button" aria-pressed={tab==='sections'} onClick={()=>setTab('sections')}>Section backgrounds</button><button type="button" aria-pressed={tab==='fonts'} onClick={()=>setTab('fonts')}>Typography</button></nav>}
-          {!['content','fonts', 'program','history','analytics'].includes(tab) && <label>Page<select value={path} onChange={(event) => { setPath(event.target.value); setFilter(''); }}>
-            {['English', 'Dansk'].map((language) => <optgroup key={language} label={language}>
-              {state.pages.filter((route) => languageFor(route) === language).map((route) =>
-                <option key={route} value={route}>{labelFor(route)}</option>)}
-            </optgroup>)}
-          </select></label>}
-          {tab==='blocks'&&<BlockEditor route={path} blocks={draft.blocks?.[path]} update={blocks=>updateAppearance('blocks',path,blocks)} colors={state.sectionColors} library={library}/>}
+          <nav aria-label="Editor sections" className="editor-tabs">{Object.entries(workspace.tabs).map(([key,title])=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>chooseTab(key)}>{title}</button>)}</nav>
+          {['blocks','sections','images','seo'].includes(tab)&&<label className="editor-page-picker">Page<select value={path} onChange={event=>changePage(event.target.value)}>{['English','Dansk'].map(language=><optgroup key={language} label={language}>{state.pages.filter(route=>languageFor(route)===language).map(route=><option key={route} value={route}>{labelFor(route)}</option>)}</optgroup>)}</select></label>}
+          {tab==='blocks'&&<BlockEditor route={path} blocks={draft.blocks?.[path]} update={blocks=>updateAppearance('blocks',path,blocks)} colors={state.sectionColors} library={library} selectedId={selectedBlock}/>}
           {tab==='seo'&&<SEOEditor route={path} seo={draft.seo?.[path]} defaults={state.seoDefaults?.[path]} library={library} onChange={value=>updateAppearance('seo',path,value)}/>}
           {tab==='history'&&<HistoryEditor history={state.history??[]} publishedAt={state.publishedAt} publishedRevision={state.publishedRevision} disabled={disabled} restore={id=>submit('restore',id)}/>}
           {tab==='analytics'&&<AnalyticsEditor/>}
-          {tab==='content'&&<div className="editor-settings">
+          {tab==='dates'&&<div className="editor-settings">
             <fieldset className="editor-font-card"><legend>Festival dates · sitewide</legend>
               <p className="editor-hint">Updates the date ticker, countdown, festival copy and programme days in both languages. The artwork itself is unchanged.</p>
               <div className="editor-event-grid">
@@ -209,7 +223,9 @@ export default function Editor() {
               </div>
               {!datesValid&&<p role="alert">Choose valid dates within a 14-day festival period.</p>}
             </fieldset>
-            <label>Page or shared content<select value={contentPath} onChange={e=>{
+          </div>}
+          {tab==='content'&&<div className="editor-settings">
+            <label className="editor-page-picker">Page or shared content<select value={contentPath} onChange={e=>{
               const selected=e.target.value;setContentPath(selected);setPath(selected.startsWith('shared.')?(selected==='shared.en'?'/en/':'/'):selected);setFilter('');
             }}>
               <optgroup label="Shared navigation and footer"><option value="shared.en">English · all pages</option><option value="shared.da">Dansk · all pages</option></optgroup>
@@ -229,7 +245,7 @@ export default function Editor() {
           {tab === 'sections' && <div className="editor-settings">
             {(state.sections[path] ?? []).map(({ id, name, shared }) => {
               const color = draft.sectionBackgrounds?.[id] ?? '';
-              return <label className="editor-setting" key={id}>
+              return <label className={"editor-setting"+(id===selectedSection?" is-selected":"")} id={"section-setting-"+id} key={id}>
                 <span>{name}{shared && <small>Sitewide</small>}</span>
                 <span className="editor-color-picker">
                   {color && <span className="editor-swatch" style={{ backgroundColor: color }} aria-hidden="true" />}
@@ -242,6 +258,7 @@ export default function Editor() {
                 </span>
               </label>;
             })}
+            {selectedSection&&!(state.sections[path]??[]).some(section=>section.id===selectedSection)&&<p className="editor-hint">This section does not have a dedicated background setting.</p>}
           </div>}
           {tab === 'fonts' && <div className="editor-settings">
             {Object.entries(state.fontRoles).map(([id, role]) => {
@@ -256,6 +273,7 @@ export default function Editor() {
                   </select>
                 </label>
                 <div className="editor-font-metrics">
+                  <label>Size scale<select value={settings.sizeScale} onChange={event=>updateTypography(id,'sizeScale',event.target.value)}>{numberOptions(.85,1.25,.05,settings.sizeScale,1).map(value=><option key={value} value={value}>{Math.round(value*100)}%{value===1?' · Default':''}</option>)}</select></label>
                   <label>Font weight
                     <select value={settings.weight} onChange={event => updateTypography(id, 'weight', event.target.value)}>
                       {available.map(weight => <option value={weight} key={weight}>{weight} · {weightNames[weight]}</option>)}
@@ -285,7 +303,7 @@ export default function Editor() {
             <p>{Object.keys(draft.programEvents ?? {}).length} events in draft. Publish when the programme is ready.</p>
             <details>
               <summary>Import approved programme from a spreadsheet</summary>
-              <p className="editor-hint">Copy approved rows from Google Sheets or upload CSV/TSV. Registration data is not connected. Use the column names in the template.</p>
+              <p className="editor-hint">Copy approved rows from Google Sheets or upload CSV/TSV. Registrations are stored in Google Sheets separately from the public programme. Import approved event rows only, using the template column names.</p>
               <p><a className="editor-text-link" href={'data:text/csv;charset=utf-8,'+encodeURIComponent(template)} download="festival-programme-template.csv">Download CSV template ↓</a></p>
               <label>Spreadsheet file<input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" onChange={async e=>{
                 const file=e.target.files?.[0];if(file){if(file.size>2000000){setStatus('Use a spreadsheet under 2 MB.');return;}setProgramInput(await file.text());setImportPreview(null);}e.target.value='';
@@ -349,7 +367,9 @@ export default function Editor() {
           </>}
         </section>
       </fieldset>
-      <footer className="editor-actions">
+      <LivePreview route={path} draft={draft} onSelect={selectPreview} visible={mobilePreview}/>
+      </div>
+      <footer className="editor-actions"><div className="editor-action-status"><strong>{dirty?'Unsaved changes':'Draft saved'}</strong><small>{state.publishedAt?'Last published '+new Date(state.publishedAt).toLocaleString():'Changes are not live until published'}</small></div>
         <form action="/api/editor" method="post" target="_blank" rel="noopener">
           <input type="hidden" name="path" value={path} />
           <input type="hidden" name="draft" value={JSON.stringify(draft)} />
@@ -357,7 +377,7 @@ export default function Editor() {
         </form>
         <button disabled={disabled || !state.previous} onClick={() => {if(confirm('Restore the previous publication and replace the draft?'))submit('restore')}}>Restore previous</button>
         <button disabled={disabled} onClick={() => submit('save')}>Save draft</button>
-        <button className="primary" disabled={disabled} onClick={() => submit('publish')}>Publish</button>
+        <button className="primary" disabled={disabled} onClick={() => {if(confirm('Publish the current draft to the live website?'))submit('publish');}}>Publish</button>
       </footer>
     </>}
   </main>;

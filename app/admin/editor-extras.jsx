@@ -15,21 +15,22 @@ export function FocalPoint({value,onChange,src}){
  <button type="button" onClick={()=>onChange({x:50,y:50})}>Center image</button>
  </div>;
 }
-export function BlockEditor({route,blocks=[],update,library,colors}){
+export function BlockEditor({route,blocks=[],update,library,colors,selectedId}){
  const [type,setType]=useState('text');
  const set=(id,key,value)=>update(blocks.map(b=>b.id===id?{...b,[key]:value}:b));
  const move=(index,offset)=>{const a=[...blocks],end=index+offset;if(end<0||end>=a.length)return;[a[index],a[end]]=[a[end],a[index]];update(a);};
  return <div className="editor-settings">
  <h2>Additional content blocks</h2><p className="editor-hint">Add sections before or after the existing page content. Each language has its own blocks. Reorder them within the same position.</p>
  <div className="editor-inline"><label>Block type<select value={type} onChange={e=>setType(e.target.value)}>{Object.entries(blockTypes).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><button type="button" disabled={blocks.length>=30} onClick={()=>update([...blocks,newBlock(type)])}>+ Add block</button></div>
- {blocks.map((b,index)=><details key={route+b.id}><summary>{blockTypes[b.type]} · {b.heading||'Untitled'} · {b.position==='top'?'Before page':'After page'}</summary>
+ {blocks.map((b,index)=><details key={route+b.id} id={"block-setting-"+b.id} open={selectedId===b.id?true:undefined}><summary>{blockTypes[b.type]} · {b.heading||'Untitled'} · {b.position==='top'?'Before page':'After page'}{b.hidden?' · Hidden':''}</summary>
  <label>Heading<input maxLength={300} value={b.heading} onChange={e=>set(b.id,'heading',e.target.value)}/></label>
  {b.type!=='image'&&<label>{b.type==='quote'?'Quote':'Body text'}<textarea rows={5} maxLength={10000} value={b.body} onChange={e=>set(b.id,'body',e.target.value)}/></label>}
+ <label className="editor-checkbox"><input type="checkbox" checked={!b.hidden} onChange={e=>set(b.id,'hidden',!e.target.checked)}/> Visible on the website</label>
  <label>Position<select value={b.position} onChange={e=>set(b.id,'position',e.target.value)}><option value="top">Before existing page</option><option value="bottom">After existing page</option></select></label>
  <label>Background<select value={b.color} onChange={e=>set(b.id,'color',e.target.value)}>{Object.entries(colors).map(([hex,name])=><option key={hex} value={hex}>{name}</option>)}</select></label>
  {['image','split'].includes(b.type)&&<><MediaSelect library={library} value={b.image} onChange={v=>set(b.id,'image',v)}/><label>Image alt text<input maxLength={300} value={b.alt} onChange={e=>set(b.id,'alt',e.target.value)}/></label><FocalPoint src={b.image} value={b.focus} onChange={v=>set(b.id,'focus',v)}/></>}
  <label>Button label (optional)<input maxLength={300} value={b.button} onChange={e=>set(b.id,'button',e.target.value)}/></label><label>Button link<input maxLength={2000} value={b.href} onChange={e=>set(b.id,'href',e.target.value)}/></label>
- <div className="editor-inline"><button type="button" disabled={!index} onClick={()=>move(index,-1)}>↑ Move up</button><button type="button" disabled={index===blocks.length-1} onClick={()=>move(index,1)}>↓ Move down</button><button type="button" onClick={()=>{if(confirm('Remove this block from the draft?'))update(blocks.filter(v=>v.id!==b.id))}}>Remove</button></div>
+ <div className="editor-inline"><button type="button" disabled={blocks.length>=30} onClick={()=>update([...blocks.slice(0,index+1),{...b,id:crypto.randomUUID()},...blocks.slice(index+1)])}>Duplicate</button><button type="button" disabled={!index} onClick={()=>move(index,-1)}>↑ Move up</button><button type="button" disabled={index===blocks.length-1} onClick={()=>move(index,1)}>↓ Move down</button><button type="button" onClick={()=>{if(confirm('Remove this block from the draft?'))update(blocks.filter(v=>v.id!==b.id))}}>Remove</button></div>
  </details>)}
  </div>;
 }

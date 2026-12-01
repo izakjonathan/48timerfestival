@@ -63,7 +63,7 @@ export function Header({route,document}) {
         <img src={optimized(logoSrc,128)} data-original={logoSrc} alt="48TIMER Festival" width="64" height="64"/>
       </SiteLink>
     </div>
-    <nav className="fn-mobile-nav" id="fn-menu" aria-label={label} inert hidden><div><NavItems lang={lang} route={route} document={document} mobile/><SocialLinks lang={lang} document={document}/></div></nav>
+    <nav className="fn-mobile-nav" data-fn-section="menu" id="fn-menu" aria-label={label} inert hidden><div><NavItems lang={lang} route={route} document={document} mobile/><SocialLinks lang={lang} document={document}/></div></nav>
   </header>;
 }
 export function Footer({route,document}) {
@@ -72,7 +72,7 @@ export function Footer({route,document}) {
   const shared='shared.'+lang;
   const address=copy(document,shared,'footer.address').replace(/\s+·\s+/g,'\n');
   const footerKeys=['nav.program','nav.about','nav.gallery','nav.volunteer','nav.participate','nav.contact'];
-  return <footer className={home?"fn-footer fn-footer-home":"fn-footer"} style={background(document,'footer','var(--fn-coral)')}>
+  return <footer className={home?"fn-footer fn-footer-home":"fn-footer"} data-fn-section="footer" style={background(document,'footer','var(--fn-coral)')}>
     <div className="fn-wrap fn-footer-grid">
       <div className="fn-footer-social" data-fn-reveal><SocialLinks lang={lang} document={document}/></div>
       <div className="fn-footer-info" data-fn-reveal>
@@ -87,6 +87,6 @@ export function Footer({route,document}) {
         {footerKeys.map(key=>{const link=copyLink(document,shared,key);return <SiteLink key={key} data-fn-reveal href={link.href} aria-current={route===link.href?'page':undefined}>{link.text}</SiteLink>;})}
       </nav>
     </div>
-    <div className="fn-copyright" style={background(document,'copyright','var(--fn-teal)')}><div className="fn-wrap">{festivalDates(document).start.slice(0,4)} © {copy(document,shared,'footer.name')}</div></div>
+    <div className="fn-copyright" data-fn-section="copyright" style={background(document,'copyright','var(--fn-teal)')}><div className="fn-wrap">{festivalDates(document).start.slice(0,4)} © {copy(document,shared,'footer.name')}</div></div>
   </footer>;
 }

@@ -41,7 +41,7 @@ function Picture({ src, alt, sizes, eager = false, className, mobile, focus }) {
 }
 
 function Countdown({ lang, document, sectionId = 'countdown' }) {
-  return <section className="fn-section fn-countdown" style={background(document,sectionId,'var(--fn-yellow)')}>
+  return <section className="fn-section fn-countdown" data-fn-section={sectionId} style={background(document,sectionId,'var(--fn-yellow)')}>
     <div className="fn-wrap">
       <h2 className="fn-display" data-fn-reveal="heading">{copy(document,'shared.'+lang,'countdown.heading')}</h2>
       <div className="fn-countdown-grid" data-fn-stagger data-fn-countdown data-date={countdownDate(festivalDates(document))}>
@@ -62,15 +62,15 @@ function Home({ lang, document }) {
   const ratio=src=>{const size=document.mediaDimensions?.[src];return size?size.width+" / "+size.height:"1054 / 1492";};
   const exploreBackground=background(document,'/et_pb_section_3','var(--fn-teal)');
   return <>
-    <section className="fn-hero fn-home-poster" style={{...background(document,'/et_pb_section_0','var(--fn-coral)'),"--poster-aspect":ratio(mainPoster),"--poster-mobile-aspect":ratio(phonePoster)}}>
+    <section className="fn-hero fn-home-poster" data-fn-section="/et_pb_section_0" style={{...background(document,'/et_pb_section_0','var(--fn-coral)'),"--poster-aspect":ratio(mainPoster),"--poster-mobile-aspect":ratio(phonePoster)}}>
       <div className="fn-sr-only"><p>{text('hero.eyebrow')}</p><h1>{text('hero.title1')} {text('hero.title2')}</h1></div>
       <div className="fn-hero-art"><Picture src={mainPoster} mobile={phonePoster} alt={localized(lang,'Illustreret festivalplakat','Illustrated festival poster')} sizes="100vw" eager/></div>
     </section>
-    <div className="fn-ticker" style={background(document,'/et_pb_section_1','var(--fn-teal)')}>
+    <div className="fn-ticker" data-fn-section="/et_pb_section_1" style={background(document,'/et_pb_section_1','var(--fn-teal)')}>
       <span className="fn-sr-only">{dateLabel} · Nørrebro</span>
       <div className="fn-ticker-track" aria-hidden="true">{[0,1].map(copy => <div key={copy}>{[0,1,2,3].map(i => <span key={i}>{dateLabel.toUpperCase()} <b aria-hidden="true">·</b> NØRREBRO</span>)}</div>)}</div>
     </div>
-    <section className="fn-section fn-home-program" style={background(document,'/et_pb_section_2','var(--fn-coral)')}>
+    <section className="fn-section fn-home-program" data-fn-section="/et_pb_section_2" style={background(document,'/et_pb_section_2','var(--fn-coral)')}>
       <div className="fn-wrap fn-program-promo">
         <h2 className="fn-display" data-fn-reveal="heading">{text('program.heading')}</h2>
         <div data-fn-stagger><h3 data-fn-reveal="heading">{text(events.length?'program.available':'program.coming')}</h3>
@@ -81,7 +81,7 @@ function Home({ lang, document }) {
         </div>
       </div>
     </section>
-    <section className="fn-section fn-home-explore" style={{...exploreBackground, '--fn-tile-caption':exploreBackground.backgroundColor}}>
+    <section className="fn-section fn-home-explore" data-fn-section="/et_pb_section_3" style={{...exploreBackground, '--fn-tile-caption':exploreBackground.backgroundColor}}>
       <div className="fn-wrap">
         <h2 className="fn-sr-only">{text('explore.heading')}</h2>
         <div className="fn-cards" data-fn-stagger>
@@ -96,7 +96,7 @@ function Home({ lang, document }) {
         </div>
       </div>
     </section>
-    <section className="fn-section fn-sponsors fn-home-sponsors" style={background(document,'/et_pb_section_4','var(--fn-teal)')}>
+    <section className="fn-section fn-sponsors fn-home-sponsors" data-fn-section="/et_pb_section_4" style={background(document,'/et_pb_section_4','var(--fn-teal)')}>
       <div className="fn-wrap">
         <h2 className="fn-display" data-fn-reveal="heading">{text('sponsors.heading')}</h2>
         <SponsorSlideshow lang={lang} slides={sponsors.map(([name,src])=>{const original=image(document,assets+src);return {name,original,src:optimized(original,640)};})}/>
@@ -120,8 +120,8 @@ function Program({ lang, document }) {
   const venues = [...new Set(events.map(event => event.venue))].sort((a,b) => a.localeCompare(b));
   const en = lang === 'en';
   return <>
-    <section className="fn-program-banner" style={background(document,'/program/et_pb_section_0','var(--fn-teal)')}><div className="fn-wrap"><p className="fn-eyebrow">{dateLabel} · Nørrebro</p><h1>{text('page.title')}</h1><p className="fn-lead" data-fn-reveal>{text('page.intro')}</p></div></section>
-    <section className="fn-section fn-program" style={background(document,'/program/et_pb_section_1','var(--fn-yellow)')}>
+    <section className="fn-program-banner" data-fn-section="/program/et_pb_section_0" style={background(document,'/program/et_pb_section_0','var(--fn-teal)')}><div className="fn-wrap"><p className="fn-eyebrow">{dateLabel} · Nørrebro</p><h1>{text('page.title')}</h1><p className="fn-lead" data-fn-reveal>{text('page.intro')}</p></div></section>
+    <section className="fn-section fn-program" data-fn-section="/program/et_pb_section_1" style={background(document,'/program/et_pb_section_1','var(--fn-yellow)')}>
       <div className="fn-wrap">
         {events.length ? <>
           <form className="fn-filters" data-fn-filters data-fn-reveal>
@@ -158,7 +158,7 @@ export function nativeTheme(document) {
   return { href:fonts.href, css:paletteCSS(document.colors ?? {}) + fonts.css };
 }
 
-export function NativeContent({ route, document, preview=false, registrationEnabled=false }) {
+export function NativeContent({ route, document, preview=false, previewVersion=0, registrationEnabled=false }) {
   const lang = langFor(route);
   const home = route === '/' || route === '/en/';
   const program = route === '/program/' || route === '/en/program/';
@@ -170,6 +170,6 @@ export function NativeContent({ route, document, preview=false, registrationEnab
     <Header route={route} document={document}/>
     <main id="main-content" tabIndex={-1} className={home?"fn-main fn-home":"fn-main"}><Blocks route={route} document={document} position="top"/>{event?<EventPage event={event} lang={lang} document={document}/>:home ? <Home lang={lang} document={document}/> : program ? <Program lang={lang} document={document}/> : <InnerPage route={route} document={document} Countdown={Countdown} registrationEnabled={registrationEnabled}/>}<Blocks route={route} document={document} position="bottom"/></main>
     <Footer route={route} document={document}/>
-    <PublicInteractions route={route} preview={preview}/>
+    <PublicInteractions route={route} preview={preview} previewVersion={previewVersion}/>
   </div>;
 }

@@ -62,3 +62,63 @@ body { margin: 0; background: #171715; color: #f3f0e8; font: 15px system-ui, san
 .editor-focus { padding:10px 0; }
 .editor-history-current { padding:14px; background:#242420; border-radius:6px; margin:12px 0; }
 .editor-history-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid #393830; overflow-wrap:anywhere; }
+
+/* Editorial workspace: a stable app shell and a scaled, real website viewport. */
+.editor { max-width:none; width:100%; min-height:100dvh; padding:0 clamp(16px,3vw,40px); display:flex; flex-direction:column; }
+.editor-header { padding:20px 0 14px; border-bottom:1px solid #393830; }
+.editor-header h1 { font-size:clamp(23px,3vw,32px); }
+.editor-header-actions { display:flex; align-items:center; gap:12px; }
+.editor-header-actions a { text-decoration:none; white-space:nowrap; font-size:14px; }
+.editor-draft-state { color:#bfbcb1; font-size:13px; white-space:nowrap; }
+.editor-draft-state.is-dirty { color:#fff642; }
+.editor-status { min-height:30px; padding:6px 0; font-size:13px; }
+.editor-workspaces { display:flex; gap:6px; border-bottom:1px solid #393830; padding:0 0 12px; overflow-x:auto; }
+.editor-workspaces button { flex:0 0 auto; border:0; border-radius:5px; background:transparent; min-height:40px; padding:8px 18px; color:#bfbcb1; }
+.editor-workspaces button[aria-pressed=true] { background:#eee9dc; color:#171715; }
+.editor-split { display:grid; grid-template-columns:minmax(320px, .75fr) minmax(0,1.25fr); gap:clamp(16px,2.4vw,36px); flex:1; min-height:0; padding:16px 0; }
+.editor-workspace { max-height:calc(100dvh - 260px); overflow:auto; padding:0 10px 24px 0; overscroll-behavior:contain; scrollbar-width:thin; }
+.editor-fields { min-width:0; }
+.editor-tabs { margin:0 0 20px; padding:0 0 12px; border-bottom:1px solid #393830; }
+.editor-tabs button { border-radius:5px; min-height:36px; font-size:13px; background:transparent; }
+.editor-page-picker { padding:10px 0 8px; }
+.editor-setting.is-selected { background:#35352d; outline:1px solid #eee9dc; outline-offset:3px; }
+.editor-preview { display:flex; flex-direction:column; min-width:0; height:calc(100dvh - 260px); min-height:420px; border:1px solid #393830; border-radius:9px; overflow:hidden; background:#242420; }
+.editor-preview-bar { padding:12px 14px; display:flex; align-items:center; flex-wrap:wrap; gap:10px; justify-content:space-between; border-bottom:1px solid #393830; }
+.editor-preview-bar strong,.editor-preview-bar small { display:block; }
+.editor-preview-bar small { color:#bfbcb1; font-size:12px; margin-top:3px; }
+.editor-preview-tools { display:flex; gap:5px; flex-wrap:wrap; }
+.editor-preview-tools button { font-size:12px; min-height:34px; padding:6px 9px; }
+.editor-preview-tools button[aria-pressed=true] { background:#eee9dc; color:#171715; }
+.editor-preview-stage { flex:1; min-height:0; overflow:auto; display:flex; align-items:flex-start; justify-content:center; padding:10px; background:#30302a; }
+.editor-preview-viewport { position:relative; flex:none; overflow:hidden; box-shadow:0 8px 24px #0005; background:#ff533d; }
+.editor-preview-viewport iframe { display:block; border:0; position:absolute; inset:0 auto auto 0; background:#ff533d; }
+.editor-actions { border-top:1px solid #393830; justify-content:flex-start; gap:8px; margin-top:auto; z-index:5; }
+.editor-action-status { margin-right:auto; min-width:150px; }
+.editor-action-status strong,.editor-action-status small { display:block; font-size:12px; }
+.editor-action-status small { color:#bfbcb1; margin-top:3px; }
+.editor-mobile-toggle { display:none; }
+.editor button:focus-visible,.editor a:focus-visible,.editor select:focus-visible,.editor input:focus-visible,.editor textarea:focus-visible { outline:2px solid #eee9dc; outline-offset:3px; }
+@media(max-width:1000px){
+ .editor { max-width:820px; }
+ .editor-split { display:block; padding:14px 0; }
+ .editor-workspace { max-height:none; overflow:visible; padding:0 0 24px; }
+ .editor-preview { display:none; }
+ .editor-split.show-preview .editor-workspace { display:none; }
+ .editor-split.show-preview .editor-preview { display:flex; height:calc(100dvh - 245px); min-height:300px; }
+ .editor-mobile-toggle { display:inline-flex; align-items:center; min-height:40px; }
+}
+@media(max-width:560px){
+ .editor-header { padding:12px 0; }
+ .editor-header-actions { gap:8px; }
+ .editor-header-actions .editor-draft-state { display:none; }
+ .editor-workspaces button { padding:8px 12px; font-size:13px; }
+ .editor-actions { justify-content:flex-end; padding-top:10px; }
+ .editor-action-status { width:100%; }
+ .editor-actions button { min-height:42px; padding:8px 10px; font-size:13px; }
+ .editor-preview-bar { padding:9px; }
+}
+@media(prefers-reduced-motion:no-preference){.editor button{transition:background-color .15s ease,color .15s ease,border-color .15s ease}}
+
+.editor .editor-checkbox{display:flex;align-items:center;gap:8px}.editor .editor-checkbox input{width:18px;height:18px;min-height:0;accent-color:#eee9dc}
+.editor-font-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:540px){.editor-font-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

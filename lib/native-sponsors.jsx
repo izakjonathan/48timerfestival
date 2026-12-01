@@ -5,6 +5,7 @@ export default function SponsorSlideshow({slides,lang}) {
   const en=lang==='en';
   const root=useRef(null);
   const [active,setActive]=useState(0);
+  const [visited,setVisited]=useState(()=>new Set([0]));
   const [reducedMotion,setReducedMotion]=useState(false);
   const [focused,setFocused]=useState(false);
   const [visible,setVisible]=useState(false);
@@ -29,13 +30,14 @@ export default function SponsorSlideshow({slides,lang}) {
     const timer=setTimeout(()=>setActive(index=>(index+1)%slides.length),2000);
     return()=>clearTimeout(timer);
   },[active,reducedMotion,focused,visible,pageVisible,hovering,slides.length]);
+  useEffect(()=>{if(!visible)return;setVisited(previous=>{const next=new Set(previous);next.add(active);next.add((active+1)%slides.length);return next.size===previous.size?previous:next;});},[active,visible,slides.length]);
   return <div ref={root} className="fn-sponsor-slideshow" data-fn-reveal="media" role="region" aria-roledescription={en?'carousel':'diasshow'}
     aria-label={en?'Festival sponsors':'Festivalens sponsorer'}
     onPointerEnter={e=>{if(e.pointerType==='mouse')setHovering(true);}} onPointerLeave={()=>setHovering(false)}
     onFocusCapture={()=>setFocused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>
     <div className="fn-sponsor-stage" aria-live={focused||reducedMotion?'polite':'off'}>
       {slides.map((slide,index)=><div className="fn-sponsor-slide" key={slide.name} data-active={index===active?'true':'false'} aria-hidden={index!==active}>
-        <img src={slide.src} data-original={slide.original} alt={slide.name} loading="lazy" decoding="async"/>
+        {(visited.has(index)||active===index)&&<img src={slide.src} data-original={slide.original} alt={slide.name} loading="lazy" decoding="async"/>}
       </div>)}
     </div>
     <div className="fn-sponsor-dots" role="group" aria-label={en?'Select sponsor':'Vælg sponsor'}>

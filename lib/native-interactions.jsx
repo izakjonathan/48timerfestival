@@ -30,11 +30,11 @@ export function menuInkFor(background,ink='#222453',yellow='#fff642',pink='#f433
   return candidates.sort((a,b)=>b.contrast-a.contrast)[0]?.color??ink;
 }
 
-export default function PublicInteractions({route,preview=false}) {
+export default function PublicInteractions({route,preview=false,previewVersion=0}) {
   useEffect(()=>{
   const controller=new AbortController();
   const signal=controller.signal;
-  let tickerObserver,timer,analyticsTimer;
+  let tickerObserver,clockObserver,timer,analyticsTimer;
   if(!preview&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'&&!navigator.globalPrivacyControl){
     analyticsTimer=setTimeout(()=>{if(!document.hidden)fetch('/api/analytics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:route}),keepalive:true}).catch(()=>{});},1500);
   }
@@ -46,7 +46,7 @@ export default function PublicInteractions({route,preview=false}) {
   const header = document.querySelector('[data-fn-header]');
   const toggle=header?.querySelector('.fn-menu-toggle');
   let themeFrame=0;
-  let lastMenuInk='';
+  let lastMenuInk='',lastThemeColor='';
   const previousRootColor=document.documentElement.style.backgroundColor;
   const previousBodyColor=document.body.style.backgroundColor;
   const themeSections=[...document.querySelectorAll('.fn-main > section,.fn-main > .fn-ticker,.fn-footer,.fn-copyright')];
@@ -54,15 +54,17 @@ export default function PublicInteractions({route,preview=false}) {
     themeFrame=0;
     if(!header)return;
     const menuVisible=['open','closing'].includes(header.dataset.fnMenuState);
+    const {left=0,top=0,width=0,height=0}=toggle?.getBoundingClientRect()??{};
+    const x=left+width/2,y=top+height/2;
+    let surface=themeSections[0]??header,menuSurface=surface;
+    if(menuVisible)surface=header;
+    else for(const section of themeSections){
+      const rect=section.getBoundingClientRect();
+      if(rect.top<=1&&rect.bottom>1)surface=section;
+      if(rect.top<=y&&rect.bottom>y&&rect.left<=x&&rect.right>x)menuSurface=section;
+    }
+    const theme=getComputedStyle(header);
     if(toggle){
-      const {left,top,width,height}=toggle.getBoundingClientRect();
-      const x=left+width/2,y=top+height/2;
-      let menuSurface=themeSections[0]??header;
-      for(const section of themeSections){
-        const rect=section.getBoundingClientRect();
-        if(rect.top<=y&&rect.bottom>y&&rect.left<=x&&rect.right>x)menuSurface=section;
-      }
-      const theme=getComputedStyle(header);
       const ink=theme.getPropertyValue('--fn-ink').trim()||'#222453';
       const yellow=theme.getPropertyValue('--fn-yellow').trim()||'#fff642';
       const pink=theme.getPropertyValue('--fn-menu-accent').trim()||'#f43372';
@@ -71,16 +73,12 @@ export default function PublicInteractions({route,preview=false}) {
       if(nextInk!==lastMenuInk){toggle.style.setProperty('--fn-menu-ink',nextInk);lastMenuInk=nextInk;}
     }
     if(preview)return;
-    let surface=header;
-    if(!['open','closing'].includes(header.dataset.fnMenuState)){
-      surface=themeSections[0]??header;
-      for(const section of themeSections){const rect=section.getBoundingClientRect();if(rect.top<=1&&rect.bottom>1)surface=section;}
-    }
     const screen=document.querySelector('[data-fn-transition-screen]');
     const covered=screen&&(document.documentElement.dataset.fnBoot||['entering','covering','covered'].includes(screen.dataset.phase));
     const color=covered?getComputedStyle(screen).backgroundColor:surface===header&&['open','closing'].includes(header.dataset.fnMenuState)?getComputedStyle(header).getPropertyValue('--fn-yellow').trim():getComputedStyle(surface).backgroundColor;
     const meta=document.querySelector('meta[name="theme-color"]');
-    if(color&&color!=='transparent'&&color!=='rgba(0, 0, 0, 0)'){
+    if(color&&color!==lastThemeColor&&color!=='transparent'&&color!=='rgba(0, 0, 0, 0)'){
+      lastThemeColor=color;
       if(meta&&meta.content!==color)meta.content=color;
       document.documentElement.style.backgroundColor=color;
       document.body.style.backgroundColor=color;
@@ -95,7 +93,7 @@ export default function PublicInteractions({route,preview=false}) {
   scheduleBrowserColor();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const disposeMenu=mountMenu({header,main:document.querySelector('.fn-main'),footer:document.querySelector('.fn-footer'),reduced,signal,onChange:scheduleBrowserColor});
-  const disposeReveal=mountScrollReveal(document.querySelector('.fn-native'),{reduced,signal});
+  const disposeReveal=preview?()=>{}:mountScrollReveal(document.querySelector('.fn-native'),{reduced,signal});
 
   function fallback(image) {
     if (!(image instanceof HTMLImageElement) || !image.dataset.original || image.dataset.failed) return;
@@ -113,10 +111,13 @@ export default function PublicInteractions({route,preview=false}) {
     const draw = () => {
       const seconds = Math.max(0, Math.floor((target - Date.now()) / 1000));
       const values = { days: Math.floor(seconds / 86400), hours: Math.floor(seconds / 3600) % 24, minutes: Math.floor(seconds / 60) % 60, seconds: seconds % 60 };
-      for (const [key,value] of Object.entries(values)) clock.querySelector('[data-unit="'+key+'"]').textContent = String(value).padStart(2,'0');
+      for (const [key,value] of Object.entries(values)){const node=clock.querySelector('[data-unit="'+key+'"]'),next=String(value).padStart(2,'0');if(node&&node.textContent!==next)node.textContent=next;}
     };
-    draw(); timer=setInterval(()=>{if(!document.hidden)draw();}, 1000);
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw();},{signal});
+    let onScreen=true;
+    function updateClock(){clearInterval(timer);if(onScreen&&!document.hidden){draw();timer=setInterval(draw,1000);}}
+    draw();
+    if('IntersectionObserver' in window){clockObserver=new IntersectionObserver(([entry])=>{onScreen=entry.isIntersecting;updateClock();});clockObserver.observe(clock);}else updateClock();
+    document.addEventListener('visibilitychange',updateClock,{signal});
   }
   const form = document.querySelector('[data-fn-filters]');
   if (form) {
@@ -149,11 +150,11 @@ export default function PublicInteractions({route,preview=false}) {
   return ()=>{
     controller.abort();
     clearTimeout(analyticsTimer);clearInterval(timer);
-    tickerObserver?.disconnect();disposeReveal();disposeMenu();
+    tickerObserver?.disconnect();clockObserver?.disconnect();disposeReveal();disposeMenu();
     cancelAnimationFrame(themeFrame);
     toggle?.style.removeProperty('--fn-menu-ink');
     if(!preview){document.documentElement.style.backgroundColor=previousRootColor;document.body.style.backgroundColor=previousBodyColor;}
   };
-  },[route,preview]);
+  },[route,preview,previewVersion]);
   return null;
 }
