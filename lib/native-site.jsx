@@ -11,10 +11,9 @@ import Blocks from './native-blocks.jsx';
 import {focusStyle} from './editorial.js';
 import InnerPage from './native-inner.jsx';
 import SponsorSlideshow from './native-sponsors.jsx';
+import {posterArtwork} from './festival-artwork.js';
 
 const assets = '/festival-assets/wp-content/uploads/';
-const desktopPoster = assets + '2026/02/48-timer-plakat-til-hjemmeside-1.png';
-const mobilePoster = assets + '2026/03/48-timer-plakat-til-hjemmeside_mobil.jpg.png';
 const photos = [
   assets + '2026/02/48-Timer-Festival-2025-Afslutning_-Sammen-Om-Noerrebroparken-Fotograf-Christina-Filo.jpg',
   assets + '2025/05/DB5A0599.jpg',
@@ -59,8 +58,7 @@ function Home({ lang, document }) {
   const dates=festivalDates(document);
   const dateLabel=formatDates(dates,lang);
   const events = publishedEvents(document.programEvents);
-  const mainPoster = image(document,desktopPoster);
-  const phonePoster = document.images?.[imageKey(mobilePoster)] ?? (document.images?.[imageKey(desktopPoster)] || image(document,mobilePoster));
+  const {desktop:mainPoster,mobile:phonePoster}=posterArtwork(document);
   const ratio=src=>{const size=document.mediaDimensions?.[src];return size?size.width+" / "+size.height:"1054 / 1492";};
   const exploreBackground=background(document,'/et_pb_section_3','var(--fn-teal)');
   return <>
@@ -166,7 +164,7 @@ export function NativeContent({ route, document, preview=false }) {
   const program = route === '/program/' || route === '/en/program/';
   const event=eventAt(route,document);
   const theme = nativeTheme(document);
-  return <div className={home?"fn-native fn-native-home":"fn-native"} lang={lang}>
+  return <div className={home?"fn-native fn-native-home":"fn-native"} lang={lang} data-fn-route={route}>
     <link rel="stylesheet" href={theme.href} precedence="festival-fonts"/>
     <style>{theme.css}</style>
     <Header route={route} document={document}/>

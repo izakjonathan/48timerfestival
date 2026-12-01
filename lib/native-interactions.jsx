@@ -27,7 +27,9 @@ export default function PublicInteractions({route,preview=false}) {
       surface=themeSections[0]??header;
       for(const section of themeSections){const rect=section.getBoundingClientRect();if(rect.top<=1&&rect.bottom>1)surface=section;}
     }
-    const color=surface===header&&['open','closing'].includes(header.dataset.fnMenuState)?getComputedStyle(header).getPropertyValue('--fn-yellow').trim():getComputedStyle(surface).backgroundColor;
+    const screen=document.querySelector('[data-fn-transition-screen]');
+    const covered=screen&&(document.documentElement.dataset.fnBoot||['entering','covering','covered'].includes(screen.dataset.phase));
+    const color=covered?getComputedStyle(screen).backgroundColor:surface===header&&['open','closing'].includes(header.dataset.fnMenuState)?getComputedStyle(header).getPropertyValue('--fn-yellow').trim():getComputedStyle(surface).backgroundColor;
     const meta=document.querySelector('meta[name="theme-color"]');
     if(color&&color!=='transparent'&&color!=='rgba(0, 0, 0, 0)'){
       if(meta&&meta.content!==color)meta.content=color;
@@ -40,6 +42,7 @@ export default function PublicInteractions({route,preview=false}) {
     addEventListener('scroll',scheduleBrowserColor,{passive:true,signal});
     addEventListener('resize',scheduleBrowserColor,{passive:true,signal});
     addEventListener('pageshow',scheduleBrowserColor,{signal});
+    addEventListener('festival:motion-change',scheduleBrowserColor,{signal});
     scheduleBrowserColor();
   }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
