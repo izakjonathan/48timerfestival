@@ -35,6 +35,11 @@ for(const path of initial.pages){
  assert.equal($('link[rel=alternate][hreflang=en-GB]').length,1,path);
  assert.ok($('meta[property="og:image"]').attr('content'),path);
  assert.equal($('meta[name=theme-color]').length,1,path);
+ assert.equal($('.fn-header-floating').length,1,path);
+ assert.equal($('.fn-desktop-nav').length,0,path);
+ assert.equal($('.fn-header-floating .fn-menu-toggle').length,1,path);
+ assert.equal($('.fn-header-floating .fn-languages a').length,2,path);
+ assert.equal($('iframe').length,0,path);
  const prefix=path.startsWith('/en/')?'/en/':'/';
  assert.equal($('.fn-footer-social .fn-socials a').length,3,path);
  assert.equal($('.fn-footer-info h2').length,1,path);
@@ -52,7 +57,6 @@ for(const path of initial.pages){
    assert.equal($('.fn-home-poster img').attr('sizes'),'100vw');
    assert.equal($('.fn-home-poster h1').length,1);
    assert.equal($('.fn-home-intro').length,0);
-   assert.equal($('.fn-header-home').length,1);
    assert.equal($('.fn-footer-home').length,1);
    assert.equal($('.fn-home-program .fn-program-promo .fn-actions a').length,1);
    assert.equal($('.fn-home-explore .fn-card').length,3);
@@ -60,13 +64,25 @@ for(const path of initial.pages){
    assert.equal($('.fn-home-sponsors .fn-sponsor-slide img').length,9);
    assert.equal($('.fn-sponsor-slide[data-active=true]').length,1);
    assert.equal($('.fn-sponsor-dots button').length,9);
-   assert.equal($('.fn-sponsor-controls button').length,3);
+   assert.equal($('.fn-sponsor-controls,.fn-sponsor-play').length,0);
    assert.equal($('.fn-home-explore .fn-about a').length,0);
    assert.equal($('meta[name=theme-color]').attr('content'),'#f43372');
    assert.equal($('.fn-countdown [data-unit]').length,4);
- } else { assert.equal($('.fn-home').length,0,path); assert.equal($('.fn-header-home,.fn-footer-home').length,0,path); }
+ } else { assert.equal($('.fn-home').length,0,path); assert.equal($('.fn-footer-home').length,0,path); }
  if(path.endsWith('/kontakt-og-information/')){assert.equal($('a[href="https://kulturn.kk.dk/st%C3%B8beriet"]').length,0);assert.ok($('a[href="https://kulturogfritidn.kk.dk/huse/stoeberiet"]').length);assert.ok($('a[href="https://kulturogfritidn.kk.dk/huse/noerrebrohallen"]').length);assert.ok($('a[href="https://union.kk.dk/om-os"]').length);}
- if(path.endsWith('/bliv-aktoer/'))assert.match($('.festival-registration').attr('action'),/docs.google.com\/forms/);
+ if(path.endsWith('/bliv-aktoer/')){
+   const form=$('.festival-registration');
+   assert.match(form.attr('action'),/docs.google.com\/forms/);
+   assert.equal(form.find('input[name=emailAddress][type=email][required]').length,1);
+   assert.equal(form.find('input[name=emailReceipt][type=checkbox]').length,1);
+   assert.equal(form.find('textarea[name="entry.277525198"]').attr('maxlength'),'650');
+   for(const name of ['entry.1571165280','entry.1224255946','entry.1438864623','entry.1945692771','entry.1284428325','entry.529466372','entry.1699270401']){
+     assert.equal(form.find('[name="'+name+'"][required]').length,1,name);
+   }
+   for(const name of ['entry.61718688','entry.2136359849'])assert.equal(form.find('[name="'+name+'"]').length,1,name);
+   assert.equal(form.find('input[type=datetime-local]').length,1);
+   for(const part of ['year','month','day','hour','minute'])assert.equal(form.find('input[name="entry.851811512_'+part+'"]').length,1,part);
+ }
  $('a[href]').each((_,el)=>{const h=$(el).attr('href');if(h.startsWith('/')&&!h.startsWith('//')&&!h.startsWith('/media/')&&!h.startsWith('/festival-'))internal.add(h.split(/[?#]/)[0]);else if(/^https?:/.test(h))external.add(h);});
 }
 const eventPath='/en/program/event/'+eventId+'/';

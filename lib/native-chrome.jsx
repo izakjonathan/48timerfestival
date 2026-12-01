@@ -53,12 +53,10 @@ export function Header({route,document}) {
   const open=localized(lang,'Åbn menu','Open menu'), close=localized(lang,'Luk menu','Close menu');
   const label=localized(lang,'Hovedmenu','Main navigation');
   const logoSrc=image(document,logo);
-  const home=route==='/'||route==='/en/';
-  return <header className={home?"fn-header fn-header-home":"fn-header"} data-fn-header style={{'--fn-menu':document.sectionBackgrounds?.menu??'var(--fn-yellow)'}}>
+  return <header className="fn-header fn-header-floating" data-fn-header style={{'--fn-menu':document.sectionBackgrounds?.menu??'var(--fn-yellow)'}}>
     <a className="fn-skip" href="#main-content">{localized(lang,'Gå til indhold','Skip to content')}</a>
     <div className="fn-header-bar">
       <button className="fn-menu-toggle" type="button" aria-expanded="false" aria-controls="fn-menu" aria-label={open} data-open-label={open} data-close-label={close}><span/><span/><span/></button>
-      <nav className="fn-desktop-nav" aria-label={label}><NavItems lang={lang} route={route} document={document}/></nav>
       <nav className="fn-languages" aria-label="Language / Sprog"><a href={danish} lang="da" hrefLang="da" aria-label="Dansk" aria-current={lang==='da'?'page':undefined}>DA</a><a href={'/en'+danish} lang="en" hrefLang="en" aria-label="English" aria-current={lang==='en'?'page':undefined}>EN</a></nav>
       <SiteLink href={routeFor(lang)} className="fn-logo" aria-label={localized(lang,'48TIMER Festival forside','48TIMER Festival home')}>
         <svg className="fn-logo-filter" width="0" height="0" aria-hidden="true"><filter id="fn-logo-tint" colorInterpolationFilters="sRGB"><feFlood floodColor="#fff642" result="tint"/><feBlend in="SourceGraphic" in2="tint" mode="multiply" result="color"/><feComposite in="color" in2="SourceGraphic" operator="in"/></filter></svg>

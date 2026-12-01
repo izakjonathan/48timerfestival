@@ -19,13 +19,12 @@ export default function PublicInteractions({route,preview=false}) {
   let closeTimer,themeFrame=0;
   const previousRootColor=document.documentElement.style.backgroundColor;
   const previousBodyColor=document.body.style.backgroundColor;
-  const home=route==='/'||route==='/en/';
-  const themeSections=home?[...document.querySelectorAll('.fn-main > section,.fn-main > .fn-ticker,.fn-footer,.fn-copyright')]:[];
+  const themeSections=[...document.querySelectorAll('.fn-main > section,.fn-main > .fn-ticker,.fn-footer,.fn-copyright')];
   function syncBrowserColor(){
     themeFrame=0;
     if(preview||!header)return;
     let surface=header;
-    if(home&&toggle?.getAttribute('aria-expanded')!=='true'){
+    if(toggle?.getAttribute('aria-expanded')!=='true'){
       surface=themeSections[0]??header;
       for(const section of themeSections){const rect=section.getBoundingClientRect();if(rect.top<=1&&rect.bottom>1)surface=section;}
     }
@@ -73,7 +72,6 @@ export default function PublicInteractions({route,preview=false}) {
       if (!event.shiftKey && document.activeElement === targets.at(-1)) { event.preventDefault(); targets[0].focus(); }
     }
   },{signal});
-  matchMedia('(min-width: 1051px)').addEventListener('change', event => { if (event.matches) setMenu(false,true); },{signal});
   addEventListener('pageshow', event => { if (event.persisted) setMenu(false,true); },{signal});
 
   function fallback(image) {

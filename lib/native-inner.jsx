@@ -7,6 +7,7 @@ import { imageKey } from './appearance.js';
 import { contentEdit, contentValue, contentHref, copy, copyLink } from './content-copy.js';
 import FestivalMap from './native-map.jsx';
 import { EventRegistration, VolunteerRegistration } from './native-forms.jsx';
+import {festivalDates} from './festival-dates.js';
 
 const names = {
   'galleri': ['Galleri','Gallery'], 'kort':['Festivalkort','Festival map'], 'om-festivalen':['Om festivalen','About the festival'],
@@ -70,7 +71,7 @@ function Module({module,route,document,prefix}) {
       return {...item,src,focus:document.imageFocus?.[imageKey(item.src)],full:document.images?.[imageKey(item.src)] || editFor(document,route,item.key).value || image(document,item.full)};
     })}/>;
     case 'map': return <FestivalMap lang={lang} markers={module.markers} lines={module.lines} notice={copy(document,route,'archive.notice')}/>;
-    case 'registration': return <EventRegistration lang={lang}/>;
+    case 'registration': return <EventRegistration lang={lang} dates={festivalDates(document)}/>;
     case 'volunteer': return <VolunteerRegistration lang={lang} route={route}/>;
     default:return null;
   }

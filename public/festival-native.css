@@ -38,9 +38,6 @@ html:has(.fn-native) { background: var(--fn-coral); }
 }
 .fn-header { position: sticky; top: 0; z-index: 99990; background: var(--fn-yellow); isolation: isolate; }
 .fn-header-bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: var(--fn-header-height); padding: 0 var(--fn-gutter); border-bottom: 1px solid var(--fn-ink); }
-.fn-desktop-nav { display: flex; gap: clamp(16px, 2.3vw, 40px); align-items: center; }
-.fn-desktop-nav a { font-size: clamp(14px, 1.2vw, 18px); padding: 12px 0; }
-.fn-desktop-nav a[aria-current=page], .fn-desktop-nav a:hover { text-decoration: underline; text-underline-offset: 6px; }
 .fn-languages { margin-left: auto; display: flex; align-items: center; gap: 2px; border: 1px solid var(--fn-ink); padding: 2px; border-radius: 24px; }
 .fn-languages a { display: grid; place-items: center; width: 36px; height: 32px; font-size: 13px; border-radius: 18px; }
 .fn-languages a[aria-current=page] { background: var(--fn-teal); }
@@ -161,7 +158,6 @@ html:has(.fn-native) { background: var(--fn-coral); }
 @keyframes fn-reveal { from { opacity: .35; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @media (max-width: 1050px) {
   :root { --fn-header-height: 64px; }
-  .fn-desktop-nav { display: none; }
   .fn-menu-toggle { display: block; margin-left: -9px; }
   .fn-logo { flex-basis: 48px; height: 48px; }
   .fn-header-bar { gap: 12px; }
@@ -189,7 +185,7 @@ html:has(.fn-native) { background: var(--fn-coral); }
 }
 .fn-chrome { display: contents; }
 
-.fn-header .fn-desktop-nav a, .fn-header .fn-mobile-nav a, .fn-header .fn-languages a, .fn-footer a { color: var(--fn-ink) !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important; }
+.fn-header .fn-mobile-nav a, .fn-header .fn-languages a, .fn-footer a { color: var(--fn-ink) !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important; }
 .fn-native .fn-card h3 { margin: 0; }
 
 .fn-arrow { display: inline-block; width: 1.15em; height: 1.15em; flex: none; vertical-align: -.16em; }
@@ -233,6 +229,8 @@ html:has(.fn-native) { background: var(--fn-coral); }
 .fn-form-teams { border:1px solid var(--fn-ink); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0; padding:12px; }
 .fn-form-teams label { display:flex; align-items:center; gap:10px; }
 .fn-form-teams input { accent-color:var(--fn-ink); width:20px; height:20px; }
+.fn-form .fn-form-checkbox { display:flex; align-items:center; gap:10px; cursor:pointer; }
+.fn-form-checkbox input { accent-color:var(--fn-ink); width:20px; height:20px; flex:none; }
 .fn-gallery { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(8px,1.5vw,22px); width:100%; }
 .fn-gallery-picture { border:0; padding:0; background:transparent; cursor:zoom-in; overflow:hidden; }
 .fn-gallery-picture img { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; transition:transform .25s; }
@@ -344,28 +342,29 @@ html:has(.fn-native) { background: var(--fn-coral); }
   padding-inline: clamp(20px, 10vw, 144px);
 }
 
-/* The navigation floats over the opening illustration rather than occupying a row. */
-.fn-header-home { position: fixed; inset: 0 0 auto; background: transparent; pointer-events: none; }
-.fn-header-home :is(.fn-menu-toggle,.fn-logo,.fn-languages,.fn-mobile-nav,.fn-skip) { pointer-events: auto; }
-.fn-header-home .fn-header-bar { border-bottom: 0; }
-.fn-header-home .fn-desktop-nav { display: none; }
-.fn-header-home .fn-menu-toggle { display: block; margin-left: -9px; background: transparent; }
-.fn-header-home .fn-logo { margin-left: auto; }
-.fn-header-home .fn-languages {
+/* Shared floating navigation on every public page. */
+.fn-header-floating { position: fixed; inset: 0 0 auto; background: transparent; pointer-events: none; }
+.fn-header-floating :is(.fn-menu-toggle,.fn-logo,.fn-languages,.fn-mobile-nav,.fn-skip) { pointer-events: auto; }
+.fn-header-floating .fn-header-bar { border-bottom: 0; }
+.fn-header-floating .fn-menu-toggle { display: block; margin-left: -9px; background: transparent; }
+.fn-header-floating .fn-logo { margin-left: auto; }
+.fn-header-floating .fn-languages {
   position: fixed;
   right: var(--fn-gutter);
   bottom: max(20px, env(safe-area-inset-bottom));
   margin: 0;
   background: var(--fn-yellow);
 }
-.fn-header-home:has(.fn-menu-toggle[aria-expanded="true"]) {
+.fn-header-floating:has(.fn-menu-toggle[aria-expanded="true"]) {
   background: var(--fn-yellow);
 }
-.fn-header-home:has(.fn-menu-toggle[aria-expanded="true"]) .fn-languages {
+.fn-header-floating:has(.fn-menu-toggle[aria-expanded="true"]) .fn-languages {
   position: static;
   margin-left: auto;
 }
-.fn-header-home:has(.fn-menu-toggle[aria-expanded="true"]) .fn-logo { margin-left: 0; }
+.fn-header-floating:has(.fn-menu-toggle[aria-expanded="true"]) .fn-logo { margin-left: 0; }
+.fn-main:not(.fn-home) > :first-child:not(.fn-inner-banner),
+.fn-main:not(.fn-home) > .fn-inner-banner:first-child:has(.fn-inner-banner-empty) { padding-top: max(calc(var(--fn-header-height) + 24px), var(--fn-section)); }
 
 .fn-home .fn-home-poster { position: relative; padding: 0; }
 .fn-home-poster .fn-hero-art { margin: 0; }
@@ -379,9 +378,9 @@ html:has(.fn-native) { background: var(--fn-coral); }
   object-position: 50% 46%;
 }
 
-/* Directly after the date strip: one announcement, with the heading aligned left. */
+/* Directly after the date strip: a centred programme announcement. */
 .fn-home .fn-home-program { padding-block: clamp(36px, 4vw, 60px); }
-.fn-home-program .fn-program-promo { grid-template-columns: 1fr; gap: clamp(32px, 5.5vw, 76px); }
+.fn-home-program .fn-program-promo { grid-template-columns: 1fr; gap: clamp(32px, 5.5vw, 76px); text-align: center; }
 .fn-home-program .fn-program-promo > div { text-align: center; }
 .fn-home-program .fn-program-promo p { margin-inline: auto; }
 .fn-home-program .fn-actions { justify-content: center; margin-top: clamp(24px, 5vw, 68px); }
@@ -421,7 +420,7 @@ html:has(.fn-native) { background: var(--fn-coral); }
 /* Sponsors: the original two-second slideshow, without filled logo tiles. */
 .fn-home .fn-home-sponsors { padding-top: 0; }
 .fn-home-sponsors .fn-wrap { padding-top: clamp(36px, 5vw, 72px); }
-.fn-home-sponsors .fn-wrap > h2 { border-top: 1px solid var(--fn-ink); padding-top: clamp(32px, 5vw, 68px); }
+.fn-native .fn-home-sponsors .fn-wrap > h2 { font-size: clamp(1.5rem, 3vw, 2.8rem); border-top: 1px solid var(--fn-ink); padding-top: clamp(32px, 5vw, 68px); }
 .fn-sponsor-slideshow { max-width: 800px; margin: 24px auto 0; }
 .fn-sponsor-stage { display: grid; grid-template-areas: "logo"; align-items: center; min-height: clamp(200px, 30vw, 400px); }
 .fn-sponsor-slide {
@@ -434,12 +433,10 @@ html:has(.fn-native) { background: var(--fn-coral); }
   display: block; width: min(100%, 440px); height: clamp(200px, 30vw, 400px); object-fit: contain;
   filter: brightness(0) saturate(100%) invert(13%) sepia(28%) saturate(1973%) hue-rotate(210deg) brightness(90%) contrast(99%);
 }
-.fn-sponsor-controls, .fn-sponsor-dots { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.fn-sponsor-controls button, .fn-sponsor-dots button {
+.fn-sponsor-dots { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.fn-sponsor-dots button {
   display: grid; place-items: center; border: 0; background: transparent; color: var(--fn-ink); cursor: pointer; padding: 0;
 }
-.fn-sponsor-controls button { width: 44px; height: 44px; font-size: 28px; }
-.fn-sponsor-controls svg { width: 18px; height: 18px; }
 .fn-sponsor-dots { gap: 0; }
 .fn-sponsor-dots button { width: 24px; height: 28px; }
 .fn-sponsor-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--fn-ink); opacity: .35; }
@@ -459,5 +456,5 @@ html:has(.fn-native) { background: var(--fn-coral); }
   }
   .fn-home-explore .fn-cards { gap: 20px; }
   .fn-home-explore .fn-card picture, .fn-home-explore .fn-card:first-child picture { aspect-ratio: 4 / 3; }
-  .fn-header-home .fn-languages { bottom: max(12px, env(safe-area-inset-bottom)); right: var(--fn-gutter); }
+  .fn-header-floating .fn-languages { bottom: max(12px, env(safe-area-inset-bottom)); right: var(--fn-gutter); }
 }
