@@ -54,6 +54,7 @@ export function Header({route,document}) {
   const label=localized(lang,'Hovedmenu','Main navigation');
   const logoSrc=image(document,logo);
   return <header className="fn-header fn-header-floating" data-fn-header style={{'--fn-menu':document.sectionBackgrounds?.menu??'var(--fn-yellow)'}}>
+    <div className="fn-menu-surface" aria-hidden="true"/>
     <a className="fn-skip" href="#main-content">{localized(lang,'Gå til indhold','Skip to content')}</a>
     <div className="fn-header-bar">
       <button className="fn-menu-toggle" type="button" aria-expanded="false" aria-controls="fn-menu" aria-label={open} data-open-label={open} data-close-label={close}><span/><span/><span/></button>
@@ -63,7 +64,7 @@ export function Header({route,document}) {
         <img src={optimized(logoSrc,128)} data-original={logoSrc} alt="48TIMER Festival" width="64" height="64"/>
       </SiteLink>
     </div>
-    <nav className="fn-mobile-nav" data-fn-section="menu" id="fn-menu" aria-label={label} inert hidden><div><NavItems lang={lang} route={route} document={document} mobile/><SocialLinks lang={lang} document={document}/></div></nav>
+    <nav className="fn-mobile-nav" data-fn-section="menu" id="fn-menu" aria-label={label} aria-hidden="true" inert><div><NavItems lang={lang} route={route} document={document} mobile/><SocialLinks lang={lang} document={document}/></div></nav>
   </header>;
 }
 export function Footer({route,document}) {

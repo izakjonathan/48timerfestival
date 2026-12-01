@@ -14,16 +14,17 @@ export default function SponsorSlideshow({slides,lang}) {
   useEffect(()=>{
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const updateMotion=()=>setReducedMotion(reduced.matches);
-    const updateVisibility=()=>setPageVisible(!document.hidden);
+    const updateVisibility=()=>{const menu=document.querySelector('[data-fn-header]')?.dataset.fnMenuState,phase=document.querySelector('[data-fn-transition-screen]')?.dataset.phase;setPageVisible(!document.hidden&&!['open','closing'].includes(menu)&&(!phase||phase==='idle'));};
     updateMotion();updateVisibility();
     reduced.addEventListener('change',updateMotion);
     document.addEventListener('visibilitychange',updateVisibility);
+    window.addEventListener('festival:menu-change',updateVisibility);window.addEventListener('festival:motion-change',updateVisibility);
     let observer;
     if('IntersectionObserver' in window){
       observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{threshold:.1});
       observer.observe(root.current);
     }else setVisible(true);
-    return()=>{observer?.disconnect();reduced.removeEventListener('change',updateMotion);document.removeEventListener('visibilitychange',updateVisibility);};
+    return()=>{observer?.disconnect();reduced.removeEventListener('change',updateMotion);document.removeEventListener('visibilitychange',updateVisibility);window.removeEventListener('festival:menu-change',updateVisibility);window.removeEventListener('festival:motion-change',updateVisibility);};
   },[]);
   useEffect(()=>{
     if(reducedMotion||focused||!visible||!pageVisible||hovering||slides.length<2)return;

@@ -50,35 +50,46 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
   const previousRootColor=document.documentElement.style.backgroundColor;
   const previousBodyColor=document.body.style.backgroundColor;
   const themeSections=[...document.querySelectorAll('.fn-main > section,.fn-main > .fn-ticker,.fn-footer,.fn-copyright')];
+  const menuPlane=header?.querySelector('.fn-menu-surface');
+  const screen=document.querySelector('[data-fn-transition-screen]');
+  const ticker=document.querySelector('.fn-ticker');
+  const menuTheme=header?getComputedStyle(header):null;
+  const ink=menuTheme?.getPropertyValue('--fn-ink').trim()||'#222453';
+  const yellow=menuTheme?.getPropertyValue('--fn-yellow').trim()||'#fff642';
+  const pink=menuTheme?.getPropertyValue('--fn-menu-accent').trim()||'#f43372';
+  const colorCache=new Map();
+  function surfaceColor(node){
+    if(!node)return '';
+    if(!colorCache.has(node))colorCache.set(node,getComputedStyle(node).backgroundColor);
+    return colorCache.get(node);
+  }
   function syncBrowserColor(){
     themeFrame=0;
     if(!header)return;
-    const menuVisible=['open','closing'].includes(header.dataset.fnMenuState);
-    const {left=0,top=0,width=0,height=0}=toggle?.getBoundingClientRect()??{};
-    const x=left+width/2,y=top+height/2;
+    const state=header.dataset.fnMenuState,menuOpen=state==='open',menuVisible=menuOpen||state==='closing';
+    const moving=screen&&screen.dataset.phase&&screen.dataset.phase!=='idle';
+    const covered=screen&&['entering','covering','covered'].includes(screen.dataset.phase);
+    ticker?.toggleAttribute('data-paused',Boolean(menuVisible||moving||document.hidden));
+    // The icon's physical centre stays fixed while its entrance animation runs.
+    const {left=0,width=0}=toggle?.getBoundingClientRect()??{};
+    const x=left+width/2,y=header.clientHeight/2;
     let surface=themeSections[0]??header,menuSurface=surface;
-    if(menuVisible)surface=header;
-    else for(const section of themeSections){
+    if(!menuOpen)for(const section of themeSections){
       const rect=section.getBoundingClientRect();
       if(rect.top<=1&&rect.bottom>1)surface=section;
       if(rect.top<=y&&rect.bottom>y&&rect.left<=x&&rect.right>x)menuSurface=section;
     }
-    const theme=getComputedStyle(header);
+    const menuColor=surfaceColor(menuPlane)||yellow;
     if(toggle){
-      const ink=theme.getPropertyValue('--fn-ink').trim()||'#222453';
-      const yellow=theme.getPropertyValue('--fn-yellow').trim()||'#fff642';
-      const pink=theme.getPropertyValue('--fn-menu-accent').trim()||'#f43372';
-      const bg=menuVisible?yellow:getComputedStyle(menuSurface).backgroundColor;
+      const bg=menuOpen?menuColor:surfaceColor(menuSurface);
       const nextInk=menuInkFor(bg,ink,yellow,pink);
       if(nextInk!==lastMenuInk){toggle.style.setProperty('--fn-menu-ink',nextInk);lastMenuInk=nextInk;}
     }
     if(preview)return;
-    const screen=document.querySelector('[data-fn-transition-screen]');
-    const covered=screen&&['entering','covering','covered'].includes(screen.dataset.phase);
-    const color=covered?getComputedStyle(screen).backgroundColor:surface===header&&['open','closing'].includes(header.dataset.fnMenuState)?getComputedStyle(header).getPropertyValue('--fn-yellow').trim():getComputedStyle(surface).backgroundColor;
-    const meta=document.querySelector('meta[name="theme-color"]');
+    const color=covered?surfaceColor(screen):menuVisible?menuColor:surfaceColor(surface);
     if(color&&color!==lastThemeColor&&color!=='transparent'&&color!=='rgba(0, 0, 0, 0)'){
       lastThemeColor=color;
+      const meta=document.querySelector('meta[name="theme-color"]');
       if(meta&&meta.content!==color)meta.content=color;
       document.documentElement.style.backgroundColor=color;
       document.body.style.backgroundColor=color;
@@ -86,10 +97,11 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
   }
   function scheduleBrowserColor(){if(!themeFrame)themeFrame=requestAnimationFrame(syncBrowserColor);}
   addEventListener('scroll',scheduleBrowserColor,{passive:true,signal});
-  addEventListener('resize',scheduleBrowserColor,{passive:true,signal});
+  addEventListener('resize',()=>{colorCache.clear();scheduleBrowserColor();},{passive:true,signal});
   addEventListener('pageshow',scheduleBrowserColor,{signal});
   addEventListener('load',scheduleBrowserColor,{signal});
   addEventListener('festival:motion-change',scheduleBrowserColor,{signal});
+  document.addEventListener('visibilitychange',scheduleBrowserColor,{signal});
   scheduleBrowserColor();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const disposeMenu=mountMenu({header,main:document.querySelector('.fn-main'),footer:document.querySelector('.fn-footer'),reduced,signal,onChange:scheduleBrowserColor});
@@ -114,10 +126,12 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
       for (const [key,value] of Object.entries(values)){const node=clock.querySelector('[data-unit="'+key+'"]'),next=String(value).padStart(2,'0');if(node&&node.textContent!==next)node.textContent=next;}
     };
     let onScreen=true;
-    function updateClock(){clearInterval(timer);if(onScreen&&!document.hidden){draw();timer=setInterval(draw,1000);}}
+    function updateClock(){clearInterval(timer);if(onScreen&&!document.hidden&&!['open','closing'].includes(header?.dataset.fnMenuState)&&(!screen?.dataset.phase||screen.dataset.phase==='idle')){draw();timer=setInterval(draw,1000);}}
     draw();
     if('IntersectionObserver' in window){clockObserver=new IntersectionObserver(([entry])=>{onScreen=entry.isIntersecting;updateClock();});clockObserver.observe(clock);}else updateClock();
     document.addEventListener('visibilitychange',updateClock,{signal});
+    window.addEventListener('festival:menu-change',updateClock,{signal});
+    window.addEventListener('festival:motion-change',updateClock,{signal});
   }
   const form = document.querySelector('[data-fn-filters]');
   if (form) {
@@ -141,7 +155,6 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
     form.addEventListener('submit', event => { event.preventDefault(); filter(); },{signal});
   }
   if ('IntersectionObserver' in window) {
-    const ticker=document.querySelector('.fn-ticker');
     if(ticker){
       tickerObserver=new IntersectionObserver(entries=>entries.forEach(entry=>entry.target.toggleAttribute('data-offscreen',!entry.isIntersecting)));
       tickerObserver.observe(ticker);

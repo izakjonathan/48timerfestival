@@ -46,9 +46,11 @@ test('landing waits for actual poster, starts once, reveals without a curtain an
    [...state.timers.values()].find(t=>t.time===LANDING_INTRO.duration).fn();
    assert.equal(state.html.dataset.fnLandingIntro,undefined);
  }
+ const decoding=make('/');let resolveDecode;decoding.poster.decode=()=>new Promise(resolve=>{resolveDecode=resolve;});decoding.firePoster();assert.equal(decoding.html.dataset.fnLandingIntro,'waiting');resolveDecode();await Promise.resolve();assert.equal(decoding.html.dataset.fnLandingIntro,'active');
  const slow=make('/en');[...slow.timers.values()].find(t=>t.time===LANDING_INTRO.maxWait).fn();
  assert.equal(slow.html.dataset.fnLandingIntro,'active');
- slow.win.scrollY=200;slow.win.dispatchEvent(new Event('scroll'));assert.equal(slow.html.dataset.fnLandingIntro,undefined);
+ slow.win.scrollY=200;slow.win.dispatchEvent(new Event('scroll'));assert.equal(slow.html.dataset.fnLandingIntro,'active');
+ const scrolling=make('/en');scrolling.win.scrollY=200;scrolling.win.dispatchEvent(new Event('scroll'));assert.equal(scrolling.html.dataset.fnLandingIntro,undefined);
  const restored=make();const pageShow=new Event('pageshow');Object.defineProperty(pageShow,'persisted',{value:true});restored.win.dispatchEvent(pageShow);assert.equal(restored.html.dataset.fnLandingIntro,undefined);
  assert.equal(make('/en/program/').html.dataset.fnLandingIntro,undefined);
  assert.equal(make('/',true).html.dataset.fnLandingIntro,undefined);

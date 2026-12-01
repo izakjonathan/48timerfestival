@@ -45,6 +45,7 @@ for(const path of initial.pages){
  assert.ok($('main [data-fn-reveal]').length>0,path);
  assert.equal($('.fn-desktop-nav').length,0,path);
  assert.equal($('.fn-header-floating .fn-menu-toggle').length,1,path);
+ assert.equal($('.fn-header-floating .fn-menu-surface').length,1,path);
  assert.equal($('.fn-header-floating .fn-languages a').length,2,path);
  assert.equal($('iframe').length,0,path);
  const prefix=path.startsWith('/en/')?'/en/':'/';
