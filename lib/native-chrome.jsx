@@ -1,4 +1,5 @@
 import React from 'react';
+import { localized } from './localized.js';
 import { imageKey } from './appearance.js';
 import {localFestivalHref} from './legacy-links.js';
 import Link from 'next/link';
@@ -11,7 +12,7 @@ const assets = '/festival-assets/wp-content/uploads/';
 const logo = assets + '2021/01/48Timer2020LogoFritlagt_edited2.png';
 export const langFor = route => route.startsWith('/en/') ? 'en' : 'da';
 export const routeFor = (language, path = '') => (language === 'en' ? '/en/' : '/') + (path ? path + '/' : '');
-export const localized = (lang, da, en) => lang === 'da' ? da : en;
+export { localized };
 export const originalImage = url => archivedMedia[imageKey(url)] ?? localFestivalHref(url);
 export const image = (document, url) => document.images?.[imageKey(url)] ?? originalImage(url);
 export const background = (document, key, fallback) => ({ backgroundColor: document.sectionBackgrounds?.[key] ?? fallback });

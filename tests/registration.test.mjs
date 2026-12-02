@@ -27,3 +27,61 @@ test('Apps Script source parses, verifies secret before accessing sheet and prot
  assert.equal(JSON.parse(api.doPost({postData:{contents:JSON.stringify({secret:'wrong'})}}).text).error,'unauthorized');
  assert.equal(api.text_('=SUM(A1:A2)'),"'=SUM(A1:A2)");assert.equal(api.text_('+4512345678'),"'+4512345678");
 });
+
+test('shared form transport preserves payload and receipt contracts and bounds streamed requests', async t => {
+  const {submitToSheet} = await import('../lib/sheet-submission.js');
+  const {normalizeVolunteer} = await import('../lib/volunteer.js');
+  const previous = registrationConfig();
+  const previousEnv = [process.env.FESTIVAL_REGISTRATION_URL, process.env.FESTIVAL_REGISTRATION_SECRET];
+  process.env.FESTIVAL_REGISTRATION_URL = url;
+  process.env.FESTIVAL_REGISTRATION_SECRET = secret;
+  t.after(() => {
+    for (const [index, name] of ['FESTIVAL_REGISTRATION_URL', 'FESTIVAL_REGISTRATION_SECRET'].entries()) {
+      if (previousEnv[index] === undefined) delete process.env[name];
+      else process.env[name] = previousEnv[index];
+    }
+    assert.deepEqual(registrationConfig(), previous);
+  });
+
+  const destination = 'https://festival.example';
+  const request = (body, options = {}) => new Request(destination + '/api/registration', {
+    method: 'POST',
+    headers: { origin: destination, 'Content-Type': 'application/json; charset=utf-8' },
+    body,
+    ...options,
+  });
+  const calls = [];
+  let upstream = {ok: true, receiptSent: true};
+  t.mock.method(globalThis, 'fetch', async (endpoint, config) => {
+    calls.push({ endpoint, ...JSON.parse(config.body) });
+    return Response.json(upstream);
+  });
+
+  assert.equal((await submitToSheet(request('{'), normalizeRegistration, 'registration')).status, 400);
+  const oversized = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(10001));
+      controller.enqueue(new Uint8Array(10000));
+      controller.close();
+    },
+  });
+  assert.equal((await submitToSheet(request(oversized, {duplex: 'half'}), normalizeRegistration, 'registration')).status, 413);
+  assert.equal((await submitToSheet(request(JSON.stringify({...input, id: {toString: null}})), normalizeRegistration, 'registration')).status, 400);
+  assert.equal(calls.length, 0);
+
+  const event = await submitToSheet(request(JSON.stringify(input)), normalizeRegistration, 'registration');
+  assert.deepEqual(await event.json(), {ok: true, receiptSent: true});
+  assert.equal(calls[0].endpoint, url);
+  assert.equal(calls[0].registration.email, fields.emailAddress);
+  assert.equal(calls[0].secret, secret);
+  assert.match(calls[0].rateKey, /^[0-9a-f]{64}$/);
+
+  const volunteerInput = {id: input.id, language: 'en', route: '/en/bliv-frivillig/fotograf-team/',
+    teams: ['Fotograf-team'], fields: {name: 'Test', email: 'test@example.com', phone: '12345678', message: 'Test'}};
+  const volunteer = await submitToSheet(request(JSON.stringify(volunteerInput)), normalizeVolunteer, 'volunteer');
+  assert.deepEqual(await volunteer.json(), {ok: true});
+  assert.equal(calls[1].kind, 'volunteer');
+  assert.equal(calls[1].volunteer.name, 'Test');
+  upstream = {ok: false, error: 'rate_limit'};
+  assert.equal((await submitToSheet(request(JSON.stringify(input)), normalizeRegistration, 'registration')).status, 429);
+});

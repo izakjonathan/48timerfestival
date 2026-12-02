@@ -34,7 +34,7 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
   useEffect(()=>{
   const controller=new AbortController();
   const signal=controller.signal;
-  let tickerObserver,clockObserver,timer,analyticsTimer;
+  let tickerObserver,clockObserver,timer,analyticsTimer,filterFrame;
   if(!preview&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'&&!navigator.globalPrivacyControl){
     analyticsTimer=setTimeout(()=>{if(!document.hidden)fetch('/api/analytics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:route}),keepalive:true}).catch(()=>{});},1500);
   }
@@ -136,14 +136,15 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
   const form = document.querySelector('[data-fn-filters]');
   if (form) {
     const items = [...document.querySelectorAll('[data-fn-event]')];
+    const searchableText = items.map(item => item.textContent.toLocaleLowerCase());
     const status = document.querySelector('[data-fn-results]');
     const empty = document.querySelector('[data-fn-no-results]');
     const filter = () => {
       const values = Object.fromEntries(new FormData(form));
       const search = values.search.trim().toLocaleLowerCase();
       let count = 0;
-      for (const item of items) {
-        const matches = (!search || item.textContent.toLocaleLowerCase().includes(search)) &&
+      for (const [index, item] of items.entries()) {
+        const matches = (!search || searchableText[index].includes(search)) &&
           (!values.day || item.dataset.day === values.day) && (!values.category || item.dataset.category === values.category) && (!values.venue || item.dataset.venue === values.venue);
         item.hidden = !matches; if (matches) count++;
       }
@@ -151,7 +152,10 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
     };
     form.addEventListener('input', filter,{signal});
     form.addEventListener('change', filter,{signal});
-    form.addEventListener('reset', () => requestAnimationFrame(filter),{signal});
+    form.addEventListener('reset', () => {
+      cancelAnimationFrame(filterFrame);
+      filterFrame = requestAnimationFrame(filter);
+    },{signal});
     form.addEventListener('submit', event => { event.preventDefault(); filter(); },{signal});
   }
   if ('IntersectionObserver' in window) {
@@ -164,7 +168,7 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
     controller.abort();
     clearTimeout(analyticsTimer);clearInterval(timer);
     tickerObserver?.disconnect();clockObserver?.disconnect();disposeReveal();disposeMenu();
-    cancelAnimationFrame(themeFrame);
+    cancelAnimationFrame(themeFrame);cancelAnimationFrame(filterFrame);
     toggle?.style.removeProperty('--fn-menu-ink');
     if(!preview){document.documentElement.style.backgroundColor=previousRootColor;document.body.style.backgroundColor=previousBodyColor;}
   };

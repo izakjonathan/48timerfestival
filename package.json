@@ -27,5 +27,9 @@
   },
   "engines": {
     "node": "24.x"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.0",
+    "zod": "4.6.6"
   }
 }

@@ -4,15 +4,27 @@ import {load} from 'cheerio';
 import sharp from 'sharp';
 import {newBlock} from '../lib/editorial.js';
 const base='http://127.0.0.1:'+ (process.env.TEST_PORT||4328);
+const editorHeaders = process.env.FESTIVAL_EDITOR_PASSWORD
+  ? { authorization: 'Basic ' + Buffer.from('editor:' + process.env.FESTIVAL_EDITOR_PASSWORD).toString('base64') }
+  : {};
 const req=async(path,body,form=false)=>{
- const r=await fetch(base+path,body?{method:'POST',headers:{origin:base,'content-type':form?'application/x-www-form-urlencoded':'application/json'},body:form?new URLSearchParams(body):JSON.stringify(body)}:{});
+ const headers = path.startsWith('/api/editor') || (path === '/api/analytics' && !body) ? editorHeaders : {};
+ const r=await fetch(base+path,body?{method:'POST',headers:{...headers,origin:base,'content-type':form?'application/x-www-form-urlencoded':'application/json'},body:form?new URLSearchParams(body):JSON.stringify(body)}:{headers});
  return [r,(r.headers.get('content-type')??'').includes('application/json')?await r.json():await r.text()];
 };
+if (process.env.FESTIVAL_EDITOR_PASSWORD) {
+  for (const path of ['/admin', '/admin/preview', '/admin/canvas', '/admin/preview/frame', '/api/editor', '/api/analytics']) {
+    const challenge = await fetch(base + path);
+    assert.equal(challenge.status, 401, path);
+    assert.match(challenge.headers.get('www-authenticate'), /^Basic /);
+  }
+  assert.equal((await fetch(base + '/admin', { headers: editorHeaders })).status, 200);
+}
 const [,initial]=await req('/api/editor');
 assert.equal(initial.pages.length,28);
 const bitmap=await sharp({create:{width:320,height:240,channels:3,background:'#ff533d'}}).png().toBuffer();
 const uploadForm=new FormData();uploadForm.set('image',new Blob([bitmap],{type:'image/png'}),'test-upload.png');
-const upload=await fetch(base+'/api/editor',{method:'POST',headers:{origin:base},body:uploadForm});assert.equal(upload.status,200);
+const upload=await fetch(base+'/api/editor',{method:'POST',headers:{...editorHeaders,origin:base},body:uploadForm});assert.equal(upload.status,200);
 const asset=await upload.json();assert.equal(asset.width,320);assert.equal(asset.height,240);assert.match(asset.url,/^\/media\//);
 const assetResponse=await fetch(base+asset.url);assert.equal(assetResponse.status,200);assert.equal(assetResponse.headers.get('content-type'),'image/webp');
 const route='/en/',block={...newBlock('split'),heading:'TEST BLOCK',body:'TEST DESCRIPTION',position:'bottom',image:asset.url,alt:'Test image',focus:{x:10,y:70}};
@@ -22,7 +34,9 @@ const event={day:dates.start,start:'19:00',end:'21:00',category:'music',titleDa:
 const draft={...initial.draft,sectionBackgrounds:{...initial.draft.sectionBackgrounds,'/et_pb_section_0':'#f43372'},mediaLibrary:{...initial.draft.mediaLibrary,[asset.url]:'Test image'},mediaDimensions:{...initial.draft.mediaDimensions,[asset.url]:{width:asset.width,height:asset.height}},blocks:{[route]:[block]},seo:{[route]:{title:'TEST SEO',description:'TEST META',image:asset.url}},programEvents:{[eventId]:event}};
 const [invalid]=await req('/api/editor',{action:'save',revision:initial.revision,draft:{...draft,blocks:{[route]:[{...block,href:'javascript:alert(1)'}]}}});assert.equal(invalid.status,400);
 const [preview,payload]=await req('/api/editor',{path:route,draft:JSON.stringify(draft)},true);assert.equal(preview.status,200);assert.match(payload,/festival-draft-preview/);
-const [savedResponse,saved]=await req('/api/editor',{action:'save',revision:initial.revision,draft});assert.equal(savedResponse.status,200,JSON.stringify(saved));
+const saves = await Promise.all([0, 1].map(() => req('/api/editor', { action: 'save', revision: initial.revision, draft })));
+assert.deepEqual(saves.map(([response]) => response.status).sort(), [200, 409]);
+const [,saved] = saves.find(([response]) => response.status === 200);
 const [pubResponse,pub]=await req('/api/editor',{action:'publish',revision:saved.revision,draft:saved.draft});assert.equal(pubResponse.status,200,JSON.stringify(pub));
 assert(pub.history.length>=1);
 const [stale]=await req('/api/editor',{action:'publish',revision:saved.revision,draft});assert.equal(stale.status,409);
@@ -39,8 +53,8 @@ for(const path of initial.pages){
  assert.equal($('.fn-transition-screen[data-fn-transition-screen]').length,1,path);
  assert.equal($('.fn-transition-screen picture img').length,0,path);
  assert.equal($('.fn-native').attr('data-fn-route'),path);
- assert.ok($('script').toArray().some(el=>$(el).html()?.includes('48timerfestival-intro-v1')),path);
- assert.equal($('.fn-mobile-nav[hidden][inert]').length,1,path);
+ assert.ok($('script').toArray().some(el=>$(el).html()?.includes('dataset.fnLandingIntro')),path);
+ assert.equal($('.fn-mobile-nav[aria-hidden=true][inert]').length,1,path);
  assert.equal($('.fn-footer-info[data-fn-reveal]').length,1,path);
  assert.ok($('main [data-fn-reveal]').length>0,path);
  assert.equal($('.fn-desktop-nav').length,0,path);
@@ -72,7 +86,8 @@ for(const path of initial.pages){
    assert.equal($('.fn-home-program h2[data-fn-reveal=heading]').length,1);
    assert.equal($('.fn-home-poster [data-fn-reveal]').length,0);
    assert.equal($('.fn-home-explore .fn-about').length,1);
-   assert.equal($('.fn-home-sponsors .fn-sponsor-slide img').length,9);
+   assert.equal($('.fn-home-sponsors .fn-sponsor-slide').length,9);
+   assert.equal($('.fn-home-sponsors .fn-sponsor-slide img').length,1);
    assert.equal($('.fn-sponsor-slide[data-active=true]').length,1);
    assert.equal($('.fn-sponsor-dots button').length,9);
    assert.equal($('.fn-sponsor-controls,.fn-sponsor-play').length,0);
@@ -83,7 +98,7 @@ for(const path of initial.pages){
  if(path.endsWith('/kontakt-og-information/')){assert.equal($('a[href="https://kulturn.kk.dk/st%C3%B8beriet"]').length,0);assert.ok($('a[href="https://kulturogfritidn.kk.dk/huse/stoeberiet"]').length);assert.ok($('a[href="https://kulturogfritidn.kk.dk/huse/noerrebrohallen"]').length);assert.ok($('a[href="https://union.kk.dk/om-os"]').length);}
  if(path.endsWith('/bliv-aktoer/')){
    const form=$('.festival-registration');
-   assert.match(form.attr('action'),/docs.google.com\/forms/);
+   assert.match(form.attr('action'),/docs.google.com\/forms|^\/api\/registration$/);
    assert.equal(form.find('input[name=emailAddress][type=email][required]').length,1);
    assert.ok(form.find('label[data-fn-reveal]').length>=12);
    assert.equal(form.find('input[name=emailReceipt][type=checkbox]').length,1);
@@ -102,6 +117,15 @@ const [ep,html]=await req(eventPath);assert.equal(ep.status,200);const $=load(ht
 const schema=JSON.parse($('script[type="application/ld+json"]').text());assert.equal(schema['@type'],'Event');assert.equal(schema.name,'Test event');assert.equal(schema.location.address.name,event.address);assert.match(schema.startDate,/T19:00:00\+02:00$/);
 const [sitemap,xml]=await req('/sitemap.xml');assert.equal(sitemap.status,200);assert(xml.includes(eventPath)&&xml.includes('hreflang="da-DK"'));
 const image=await fetch(base+'/social-image?path=%2Fen%2F');assert.equal(image.status,200);assert.equal(image.headers.get('content-type'),'image/png');assert((await image.arrayBuffer()).byteLength>5000);
+for (const [path, status, origin, type] of [
+  ['/api/editor', 403, 'null', 'application/json'],
+  ['/api/editor', 400, base, 'application/json'],
+  ['/api/editor', 400, base, 'multipart/form-data'],
+  ['/api/analytics', 400, base, 'application/json'],
+]) {
+  const response = await fetch(base + path, { method: 'POST', headers: { ...editorHeaders, origin, 'content-type': type }, body: '{' });
+  assert.equal(response.status, status, path);
+}
 const [,statsBefore]=await req('/api/analytics');
 const noTrack=await fetch(base+'/api/analytics',{method:'POST',headers:{origin:base,dnt:'1','content-type':'application/json'},body:JSON.stringify({path:route})});assert.equal(noTrack.status,204);
 const [,noTrackStats]=await req('/api/analytics');assert.equal(noTrackStats.total,statsBefore.total);

@@ -12,7 +12,9 @@ import { put } from '@vercel/blob';
 import { mkdir, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import pages from '../../../lib/pages.js';
-import { canWrite, hasBlobStore, readState, saveState } from '../../../lib/editor.js';
+import { canWrite, EditorConflictError, hasBlobStore, readState, saveState } from '../../../lib/editor.js';
+import { editorChallenge } from '../../../lib/editor-access.js';
+import { BodyTooLargeError, mediaType, noStoreJson as json, readBody, sameOrigin } from '../../../lib/http.js';
 
 import { palette } from '../../../lib/appearance.js';
 const pageImages = Object.fromEntries(Object.entries(pages).map(([route,page])=>[route,Object.fromEntries(Object.entries(page.images).map(([key,image])=>[key,{...image,value:archivedMedia[key]??image.value}]))]));
@@ -21,10 +23,12 @@ function validAppearance(key,edits) {
   return Object.entries(edits).every(([id,value])=>typeof value==='string' && (key==='colors'?Object.hasOwn(palette,id)&&/^#[\da-f]{6}$/i.test(value):imageKeys.has(id)&&isMedia(value)));
 }
 
-const json = (value, status = 200) => Response.json(value, { status, headers: { 'Cache-Control': 'no-store' } });
-
-export async function GET() {
-  const { state } = await readState();
+export async function GET(request) {
+  const challenge = editorChallenge(request);
+  if (challenge) return challenge;
+  const snapshot = await readForEditor();
+  if (!snapshot) return json({ error: 'Editor storage is unavailable.' }, 503);
+  const { state } = snapshot;
   return json({
     ...clientState(state), writable: canWrite(), images: pageImages,
     sections: getSectionsByPage(), sectionColors, fontRoles, googleFonts: Object.keys(googleFonts),
@@ -69,22 +73,25 @@ function validate(draft) {
 }
 
 export async function POST(request) {
-  const origin = request.headers.get('origin');
-  const host = request.headers.get('host');
-  if (!origin || new URL(origin).host !== host) return json({ error: 'Invalid origin.' }, 403);
-  if (request.headers.get('content-type')?.startsWith('multipart/form-data')) {
-    return uploadImage(request);
-  }
-  const body = await request.text();
-  const previewTab = request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded');
-  if (body.length > (previewTab ? 1500000 : 500000)) return json({ error: 'Draft is too large.' }, 413);
+  const challenge = editorChallenge(request);
+  if (challenge) return challenge;
+  if (!sameOrigin(request, { compareHost: true })) return json({ error: 'Invalid origin.' }, 403);
+  const type = mediaType(request);
+  if (type === 'multipart/form-data') return uploadImage(request);
+  const previewTab = type === 'application/x-www-form-urlencoded';
+  if (!previewTab && type !== 'application/json') return json({ error: 'Unsupported content type.' }, 415);
+
   let input;
   try {
+    const body = (await readBody(request, previewTab ? 1500000 : 500000)).toString('utf8');
     if (previewTab) {
       const form = new URLSearchParams(body);
       input = { action: 'preview', path: form.get('path'), draft: JSON.parse(form.get('draft')) };
     } else input = JSON.parse(body);
-  } catch { return json({ error: 'Invalid JSON.' }, 400); }
+  } catch (error) {
+    if (error instanceof BodyTooLargeError) return json({ error: 'Draft is too large.' }, 413);
+    return json({ error: 'Invalid JSON.' }, 400);
+  }
   if (input?.action === 'preview') {
     if (!Object.hasOwn(pages, input.path) || !validate(input.draft)) return json({ error: 'Invalid preview.' }, 400);
     const payload = JSON.stringify({ route: input.path, document: input.draft }).replace(/</g, '\\u003c');
@@ -93,7 +100,9 @@ export async function POST(request) {
   }
   if (!canWrite()) return json({ error: 'Connect a private Vercel Blob store to enable publishing.' }, 503);
   if (!input || !['save', 'publish', 'restore'].includes(input.action)) return json({ error: 'Unknown action.' }, 400);
-  const { state, etag } = await readState();
+  const snapshot = await readForEditor();
+  if (!snapshot) return json({ error: 'Editor storage is unavailable.' }, 503);
+  const { state, etag } = snapshot;
   if (input.revision !== state.revision) return json({ error: 'A newer revision exists. Reload before saving.' }, 409);
   if (input.action === 'restore') {
     const selected=input.historyId?historyList(state).find(entry=>entry.id===input.historyId)?.document:state.previous;
@@ -117,33 +126,56 @@ export async function POST(request) {
   try {
     await saveState(state, etag);
   } catch (error) {
+    if (error instanceof EditorConflictError) return json({ error: 'A newer revision exists. Reload before saving.' }, 409);
     console.error('Editor save failed', error);
-    return json({ error: 'Save failed. Reload to check for a newer revision.' }, 409);
+    return json({ error: 'Editor storage is unavailable. Try again.' }, 503);
   }
   if (input.action !== 'save') revalidateTag(publicPageTag, { expire: 0 });
   return json(clientState(state));
 }
 
+async function readForEditor() {
+  try {
+    return await readState();
+  } catch (error) {
+    console.error('Editor read failed', error);
+    return null;
+  }
+}
+
 async function uploadImage(request) {
   if (!canWrite()) return json({ error: 'Connect a private Blob store to upload images.' }, 503);
-  if (Number(request.headers.get('content-length')) > 4200000) return json({ error: 'Choose an image under 4 MB.' }, 413);
-  const image = (await request.formData()).get('image');
-  if (!(image instanceof File) || image.size > 4000000) return json({ error: 'Choose an image under 4 MB.' }, 400);
-  let data;
+  let image;
   try {
-    data = await sharp(Buffer.from(await image.arrayBuffer()), { limitInputPixels: 40000000 })
+    const body = await readBody(request, 4200000);
+    const form = await new Response(body, { headers: { 'Content-Type': request.headers.get('content-type') } }).formData();
+    image = form.get('image');
+  } catch (error) {
+    if (error instanceof BodyTooLargeError) return json({ error: 'Choose an image under 4 MB.' }, 413);
+    return json({ error: 'Invalid image upload.' }, 400);
+  }
+  if (!(image instanceof File) || image.size === 0) return json({ error: 'Choose an image to upload.' }, 400);
+  if (image.size > 4000000) return json({ error: 'Choose an image under 4 MB.' }, 413);
+  let transformed;
+  try {
+    transformed = await sharp(Buffer.from(await image.arrayBuffer()), { limitInputPixels: 40000000 })
       .rotate().resize({ width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: 87 }).toBuffer();
+      .webp({ quality: 87 }).toBuffer({ resolveWithObject: true });
   } catch {
     return json({ error: 'Choose a supported image such as JPEG, PNG or WebP.' }, 400);
   }
   const name = crypto.randomUUID() + '.webp';
-  if (hasBlobStore()) {
-    await put('48timerfestival/media/' + name, data, { access: 'private', contentType: 'image/webp' });
-  } else {
-    await mkdir('.festival-media', { recursive: true });
-    await writeFile('.festival-media/' + name, data, { flag: 'wx' });
+  const { data, info: { width, height } } = transformed;
+  try {
+    if (hasBlobStore()) {
+      await put('48timerfestival/media/' + name, data, { access: 'private', contentType: 'image/webp' });
+    } else {
+      await mkdir('.festival-media', { recursive: true });
+      await writeFile('.festival-media/' + name, data, { flag: 'wx' });
+    }
+  } catch (error) {
+    console.error('Editor upload failed', error);
+    return json({ error: 'Image storage is unavailable. Try again.' }, 503);
   }
-  const {width,height}=await sharp(data).metadata();
   return json({ url: '/media/' + name, width, height });
 }
