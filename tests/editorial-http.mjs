@@ -95,7 +95,24 @@ for(const path of initial.pages){
    assert.equal($('meta[name=theme-color]').attr('content'),'#f43372');
    assert.equal($('.fn-countdown [data-unit]').length,4);
  } else { assert.equal($('.fn-home').length,0,path); assert.equal($('.fn-footer-home').length,0,path); }
- if(path.endsWith('/kontakt-og-information/')){assert.equal($('a[href="https://kulturn.kk.dk/st%C3%B8beriet"]').length,0);assert.ok($('a[href="https://kulturogfritidn.kk.dk/huse/stoeberiet"]').length);assert.ok($('a[href="https://kulturogfritidn.kk.dk/huse/noerrebrohallen"]').length);assert.ok($('a[href="https://union.kk.dk/om-os"]').length);}
+ if(path.endsWith('/kontakt-og-information/')){
+   assert.equal($('a[href^="https://kulturn.kk.dk/"], a[href^="https://goo.gl/maps/"]').length,0);
+   for (const url of ['https://kulturogfritidn.kk.dk/huse/stoeberiet','https://kulturogfritidn.kk.dk/huse/noerrebrohallen','https://kulturogfritidn.kk.dk/huse/osramhuset','https://union.kk.dk/om-os']) {
+     assert.ok($('a[href="'+url+'"]').length, url);
+   }
+   const destinations = $('.fn-location').map((_, el) => {
+     const url = new URL($(el).attr('href'));
+     assert.equal(url.origin + url.pathname, 'https://www.google.com/maps/search/');
+     assert.equal(url.searchParams.get('api'), '1');
+     return url.searchParams.get('query');
+   }).get();
+   assert.deepEqual(destinations, [
+     'Støberiet, Blågårds Plads 5, 2200 København N',
+     'Nørrebrohallen, Nørrebrogade 208, 2200 København N',
+     'Union, Nørre Allé 7, 2200 København N',
+     'Osramhuset, Valhalsgade 4, 2200 København N',
+   ]);
+ }
  if(path.endsWith('/bliv-aktoer/')){
    const form=$('.festival-registration');
    assert.match(form.attr('action'),/docs.google.com\/forms|^\/api\/registration$/);
