@@ -1,6 +1,24 @@
 'use client';
 import {useState} from 'react';
+import {sectionColorRoles} from '../../lib/design.js';
 import {blockTypes,newBlock} from '../../lib/editorial.js';
+
+export function SectionColorControls({ colors, background, defaultBackground = true, appearance, onChange }) {
+ return <div className="editor-section-colors">
+   {[['background', 'Background color'], ...Object.entries(sectionColorRoles)].map(([role, label]) => {
+     const color = (role === 'background' ? background : appearance?.[role]) ?? '';
+     return <label key={role}>{label}
+       <span className="editor-color-picker">
+         {color && <span className="editor-swatch" style={{ backgroundColor: color }} aria-hidden="true"/>}
+         <select value={color} onChange={event => onChange(role, event.target.value)}>
+           {(role !== 'background' || defaultBackground) && <option value="">Use site default</option>}
+           {Object.entries(colors).map(([hex, name]) => <option key={hex} value={hex}>{name}</option>)}
+         </select>
+       </span>
+     </label>;
+   })}
+ </div>;
+}
 
 export function MediaSelect({library,value,onChange,label='Choose reusable image'}){
  return <label>{label}<select value={value||''} onChange={e=>onChange(e.target.value)}><option value="">No image selected</option>{Object.entries(library).sort(([,a],[,b])=>a.localeCompare(b)).map(([url,name])=><option key={url} value={url}>{name}</option>)}</select></label>;
@@ -18,6 +36,16 @@ export function FocalPoint({value,onChange,src}){
 export function BlockEditor({route,blocks=[],update,library,colors,selectedId}){
  const [type,setType]=useState('text');
  const set=(id,key,value)=>update(blocks.map(b=>b.id===id?{...b,[key]:value}:b));
+ function setColor(block, role, value) {
+   if (role === 'background') {
+     set(block.id, 'color', value);
+     return;
+   }
+   const appearance = { ...block.appearance };
+   if (value) appearance[role] = value;
+   else delete appearance[role];
+   set(block.id, 'appearance', appearance);
+ }
  const move=(index,offset)=>{const a=[...blocks],end=index+offset;if(end<0||end>=a.length)return;[a[index],a[end]]=[a[end],a[index]];update(a);};
  return <div className="editor-settings">
  <h2>Additional content blocks</h2><p className="editor-hint">Add sections before or after the existing page content. Each language has its own blocks. Reorder them within the same position.</p>
@@ -27,7 +55,7 @@ export function BlockEditor({route,blocks=[],update,library,colors,selectedId}){
  {b.type!=='image'&&<label>{b.type==='quote'?'Quote':'Body text'}<textarea rows={5} maxLength={10000} value={b.body} onChange={e=>set(b.id,'body',e.target.value)}/></label>}
  <label className="editor-checkbox"><input type="checkbox" checked={!b.hidden} onChange={e=>set(b.id,'hidden',!e.target.checked)}/> Visible on the website</label>
  <label>Position<select value={b.position} onChange={e=>set(b.id,'position',e.target.value)}><option value="top">Before existing page</option><option value="bottom">After existing page</option></select></label>
- <label>Background<select value={b.color} onChange={e=>set(b.id,'color',e.target.value)}>{Object.entries(colors).map(([hex,name])=><option key={hex} value={hex}>{name}</option>)}</select></label>
+ <SectionColorControls colors={colors} background={b.color} defaultBackground={false} appearance={b.appearance} onChange={(role, value) => setColor(b, role, value)}/>
  {['image','split'].includes(b.type)&&<><MediaSelect library={library} value={b.image} onChange={v=>set(b.id,'image',v)}/><label>Image alt text<input maxLength={300} value={b.alt} onChange={e=>set(b.id,'alt',e.target.value)}/></label><FocalPoint src={b.image} value={b.focus} onChange={v=>set(b.id,'focus',v)}/></>}
  <label>Button label (optional)<input maxLength={300} value={b.button} onChange={e=>set(b.id,'button',e.target.value)}/></label><label>Button link<input maxLength={2000} value={b.href} onChange={e=>set(b.id,'href',e.target.value)}/></label>
  <div className="editor-inline"><button type="button" disabled={blocks.length>=30} onClick={()=>update([...blocks.slice(0,index+1),{...b,id:crypto.randomUUID()},...blocks.slice(index+1)])}>Duplicate</button><button type="button" disabled={!index} onClick={()=>move(index,-1)}>↑ Move up</button><button type="button" disabled={index===blocks.length-1} onClick={()=>move(index,1)}>↓ Move down</button><button type="button" onClick={()=>{if(confirm('Remove this block from the draft?'))update(blocks.filter(v=>v.id!==b.id))}}>Remove</button></div>

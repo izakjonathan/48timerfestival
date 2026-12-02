@@ -1,6 +1,6 @@
 import React from 'react';
 import pages from './pages.js';
-import { localized, routeFor, langFor, image, originalImage, optimized, background, Button, SiteLink } from './native-chrome.jsx';
+import { localized, routeFor, langFor, image, originalImage, optimized, sectionStyle, Button, SiteLink } from './native-chrome.jsx';
 import {focusStyle} from './editorial.js';
 import Gallery from './native-gallery.jsx';
 import { imageKey } from './appearance.js';
@@ -81,7 +81,7 @@ function Module({module,route,document,prefix,registrationEnabled,preview}) {
 function VolunteerLanding({lang,document}) {
   const route=routeFor(lang,'bliv-frivillig');
   const text=key=>copy(document,route,key),link=key=>copyLink(document,route,key);
-  return <section className="fn-section" data-fn-section="/bliv-frivillig/content" style={background(document,'/bliv-frivillig/content','var(--fn-teal)')}>
+  return <section className="fn-section" data-fn-section="/bliv-frivillig/content" style={sectionStyle(document,'/bliv-frivillig/content','var(--fn-teal)')}>
     <div className="fn-wrap">
       <h1 className="fn-inner-title" data-fn-reveal="heading">{text('page.title')}</h1>
       <p className="fn-lead" data-fn-reveal>{text('page.intro')}</p>
@@ -95,7 +95,7 @@ function VolunteerLanding({lang,document}) {
 function PartnerLanding({lang,document}) {
   const route=routeFor(lang,'bliv-partner');
   const text=key=>copy(document,route,key),link=key=>copyLink(document,route,key);
-  return <section className="fn-section fn-inner-content" data-fn-section="/bliv-partner/content" style={background(document,'/bliv-partner/content','var(--fn-coral)')}><div className="fn-wrap">
+  return <section className="fn-section fn-inner-content" data-fn-section="/bliv-partner/content" style={sectionStyle(document,'/bliv-partner/content','var(--fn-coral)')}><div className="fn-wrap">
     <h1 className="fn-inner-title" data-fn-reveal="heading">{text('page.title')}</h1>
     <p className="fn-lead" data-fn-reveal>{text('page.intro')}</p>
     <div className="fn-actions"><Button href={link('page.contact').href}>{link('page.contact').text}</Button><Button secondary href={link('page.info').href}>{link('page.info').text}</Button></div>
@@ -113,18 +113,18 @@ export default function InnerPage({route,document,Countdown,registrationEnabled=
     {content.map((section,index)=>{
       if(section.type==='countdown')return <Countdown key={section.id} lang={lang} document={document} sectionId={section.id}/>;
       if(section.type==='banner')return <React.Fragment key={section.id}>
-        <section className="fn-inner-banner" data-fn-section={section.id} style={background(document,section.id,section.color)}>
+        <section className="fn-inner-banner" data-fn-section={section.id} style={sectionStyle(document,section.id,section.color)}>
           {section.image?<Photo src={image(document,section.image)} focus={document.imageFocus?.[imageKey(section.image)]} banner/>:<div className="fn-wrap fn-inner-banner-empty"/>}
         </section>
         {canonical==='/bliv-frivillig/'&&<VolunteerLanding lang={lang} document={document}/>}
       </React.Fragment>;
-      return <section className="fn-section fn-inner-content" data-fn-section={section.id} key={section.id} style={background(document,section.id,section.color)}>
+      return <section className="fn-section fn-inner-content" data-fn-section={section.id} key={section.id} style={sectionStyle(document,section.id,section.color)}>
         <div className="fn-wrap">
           {missingTitle&&index===firstContent&&<h1 className="fn-inner-title" data-fn-reveal="heading">{copy(document,route,'page.title')||pageName(route)}</h1>}
           {section.rows.map((row,i)=><div className={'fn-inner-row fn-cols-'+row.length} key={i}>{row.map((column,j)=><div className="fn-inner-column" key={j}>{column.map((module,k)=><Module key={k} prefix={"body."+[index,i,j,k].join(".")} module={module} route={route} document={document} registrationEnabled={registrationEnabled} preview={preview}/>)}</div>)}</div>)}
         </div>
       </section>;
     })}
-    {canonical==='/om-festivalen/'&&<section className="fn-section fn-inner-content" style={{background:'var(--fn-teal)'}}><div className="fn-wrap fn-inner-link-grid"><Button href={copyLink(document,route,'page.part').href}>{copy(document,route,'page.part')}</Button><Button href={copyLink(document,route,'page.partner').href}>{copy(document,route,'page.partner')}</Button></div></section>}
+    {canonical==='/om-festivalen/'&&<section className="fn-section fn-inner-content" data-fn-section="/om-festivalen/actions" style={sectionStyle(document,'/om-festivalen/actions','var(--fn-teal)')}><div className="fn-wrap fn-inner-link-grid"><Button href={copyLink(document,route,'page.part').href}>{copy(document,route,'page.part')}</Button><Button href={copyLink(document,route,'page.partner').href}>{copy(document,route,'page.partner')}</Button></div></section>}
   </>;
 }

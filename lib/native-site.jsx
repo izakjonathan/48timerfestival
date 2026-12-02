@@ -1,5 +1,5 @@
 import React from 'react';
-import { langFor, routeFor, localized, image, background, optimized, Header, Footer, Arrow, Button, SiteLink } from './native-chrome.jsx';
+import { langFor, routeFor, localized, image, sectionStyle, optimized, Header, Footer, Arrow, Button, SiteLink } from './native-chrome.jsx';
 import { fontSettings } from './design.js';
 import { imageKey, paletteCSS } from './appearance.js';
 import { categories, publishedEvents } from './program.js';
@@ -41,7 +41,7 @@ function Picture({ src, alt, sizes, eager = false, className, mobile, focus }) {
 }
 
 function Countdown({ lang, document, sectionId = 'countdown' }) {
-  return <section className="fn-section fn-countdown" data-fn-section={sectionId} style={background(document,sectionId,'var(--fn-yellow)')}>
+  return <section className="fn-section fn-countdown" data-fn-section={sectionId} style={sectionStyle(document,sectionId,'var(--fn-yellow)')}>
     <div className="fn-wrap">
       <h2 className="fn-display" data-fn-reveal="heading">{copy(document,'shared.'+lang,'countdown.heading')}</h2>
       <div className="fn-countdown-grid" data-fn-stagger data-fn-countdown data-date={countdownDate(festivalDates(document))}>
@@ -60,17 +60,17 @@ function Home({ lang, document }) {
   const events = publishedEvents(document.programEvents);
   const {desktop:mainPoster,mobile:phonePoster}=posterArtwork(document);
   const ratio=src=>{const size=document.mediaDimensions?.[src];return size?size.width+" / "+size.height:"1054 / 1492";};
-  const exploreBackground=background(document,'/et_pb_section_3','var(--fn-teal)');
+  const exploreBackground=sectionStyle(document,'/et_pb_section_3','var(--fn-teal)');
   return <>
-    <section className="fn-hero fn-home-poster" data-fn-section="/et_pb_section_0" style={{...background(document,'/et_pb_section_0','var(--fn-coral)'),"--poster-aspect":ratio(mainPoster),"--poster-mobile-aspect":ratio(phonePoster)}}>
+    <section className="fn-hero fn-home-poster" data-fn-section="/et_pb_section_0" style={{...sectionStyle(document,'/et_pb_section_0','var(--fn-coral)'),"--poster-aspect":ratio(mainPoster),"--poster-mobile-aspect":ratio(phonePoster)}}>
       <div className="fn-sr-only"><p>{text('hero.eyebrow')}</p><h1>{text('hero.title1')} {text('hero.title2')}</h1></div>
       <div className="fn-hero-art"><Picture src={mainPoster} mobile={phonePoster} alt={localized(lang,'Illustreret festivalplakat','Illustrated festival poster')} sizes="100vw" eager/></div>
     </section>
-    <div className="fn-ticker" data-fn-section="/et_pb_section_1" style={background(document,'/et_pb_section_1','var(--fn-teal)')}>
+    <div className="fn-ticker" data-fn-section="/et_pb_section_1" style={sectionStyle(document,'/et_pb_section_1','var(--fn-teal)')}>
       <span className="fn-sr-only">{dateLabel} · Nørrebro</span>
       <div className="fn-ticker-track" aria-hidden="true">{[0,1].map(copy => <div key={copy}>{[0,1,2,3].map(i => <span key={i}>{dateLabel.toUpperCase()} <b aria-hidden="true">·</b> NØRREBRO</span>)}</div>)}</div>
     </div>
-    <section className="fn-section fn-home-program" data-fn-section="/et_pb_section_2" style={background(document,'/et_pb_section_2','var(--fn-coral)')}>
+    <section className="fn-section fn-home-program" data-fn-section="/et_pb_section_2" style={sectionStyle(document,'/et_pb_section_2','var(--fn-coral)')}>
       <div className="fn-wrap fn-program-promo">
         <h2 className="fn-display" data-fn-reveal="heading">{text('program.heading')}</h2>
         <div data-fn-stagger><h3 data-fn-reveal="heading">{text(events.length?'program.available':'program.coming')}</h3>
@@ -96,7 +96,7 @@ function Home({ lang, document }) {
         </div>
       </div>
     </section>
-    <section className="fn-section fn-sponsors fn-home-sponsors" data-fn-section="/et_pb_section_4" style={background(document,'/et_pb_section_4','var(--fn-teal)')}>
+    <section className="fn-section fn-sponsors fn-home-sponsors" data-fn-section="/et_pb_section_4" style={sectionStyle(document,'/et_pb_section_4','var(--fn-teal)')}>
       <div className="fn-wrap">
         <h2 className="fn-display" data-fn-reveal="heading">{text('sponsors.heading')}</h2>
         <SponsorSlideshow lang={lang} slides={sponsors.map(([name,src])=>{const original=image(document,assets+src);return {name,original,src:optimized(original,640)};})}/>
@@ -120,8 +120,8 @@ function Program({ lang, document }) {
   const venues = [...new Set(events.map(event => event.venue))].sort((a,b) => a.localeCompare(b));
   const en = lang === 'en';
   return <>
-    <section className="fn-program-banner" data-fn-section="/program/et_pb_section_0" style={background(document,'/program/et_pb_section_0','var(--fn-teal)')}><div className="fn-wrap"><p className="fn-eyebrow">{dateLabel} · Nørrebro</p><h1>{text('page.title')}</h1><p className="fn-lead" data-fn-reveal>{text('page.intro')}</p></div></section>
-    <section className="fn-section fn-program" data-fn-section="/program/et_pb_section_1" style={background(document,'/program/et_pb_section_1','var(--fn-yellow)')}>
+    <section className="fn-program-banner" data-fn-section="/program/et_pb_section_0" style={sectionStyle(document,'/program/et_pb_section_0','var(--fn-teal)')}><div className="fn-wrap"><p className="fn-eyebrow">{dateLabel} · Nørrebro</p><h1>{text('page.title')}</h1><p className="fn-lead" data-fn-reveal>{text('page.intro')}</p></div></section>
+    <section className="fn-section fn-program" data-fn-section="/program/et_pb_section_1" style={sectionStyle(document,'/program/et_pb_section_1','var(--fn-yellow)')}>
       <div className="fn-wrap">
         {events.length ? <>
           <form className="fn-filters" data-fn-filters data-fn-reveal>
@@ -150,7 +150,7 @@ function Program({ lang, document }) {
 
 function EventPage({event,lang,document}){
  const en=lang==='en';const schema=eventSchema(event,lang,document);
- return <><section className="fn-program-banner" style={{backgroundColor:'var(--fn-teal)'}}><div className="fn-wrap"><SiteLink className="fn-text-link" href={routeFor(lang,'program')}>{localized(lang,'Tilbage til program','Back to programme')}</SiteLink><p className="fn-eyebrow">{categories[event.category][lang]} · {dayLabel(event.day,lang)} · {event.start}{event.end&&'–'+event.end}</p><h1>{en?event.titleEn:event.titleDa}</h1></div></section><section className="fn-section" style={{backgroundColor:'var(--fn-yellow)'}}><div className="fn-wrap fn-block-copy"><h2 data-fn-reveal="heading">{event.venue}</h2><p data-fn-reveal>{event.address}</p><p data-fn-reveal style={{whiteSpace:'pre-line'}}>{en?event.descriptionEn:event.descriptionDa}</p>{event.link&&<Button data-fn-reveal href={event.link}>{localized(lang,'Læs mere','More information')}</Button>}</div></section>{schema&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,'\\u003c')}}/>}</>;
+ return <><section className="fn-program-banner" data-fn-section="/program/et_pb_section_0" style={sectionStyle(document,'/program/et_pb_section_0','var(--fn-teal)')}><div className="fn-wrap"><SiteLink className="fn-text-link" href={routeFor(lang,'program')}>{localized(lang,'Tilbage til program','Back to programme')}</SiteLink><p className="fn-eyebrow">{categories[event.category][lang]} · {dayLabel(event.day,lang)} · {event.start}{event.end&&'–'+event.end}</p><h1>{en?event.titleEn:event.titleDa}</h1></div></section><section className="fn-section" data-fn-section="/program/et_pb_section_1" style={sectionStyle(document,'/program/et_pb_section_1','var(--fn-yellow)')}><div className="fn-wrap fn-block-copy"><h2 data-fn-reveal="heading">{event.venue}</h2><p data-fn-reveal>{event.address}</p><p data-fn-reveal style={{whiteSpace:'pre-line'}}>{en?event.descriptionEn:event.descriptionDa}</p>{event.link&&<Button data-fn-reveal href={event.link}>{localized(lang,'Læs mere','More information')}</Button>}</div></section>{schema&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,'\\u003c')}}/>}</>;
 }
 
 export function nativeTheme(document) {

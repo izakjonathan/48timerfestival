@@ -1,7 +1,7 @@
 'use client';
 
 import { mediaLibrary } from '../../lib/editorial.js';
-import { BlockEditor, MediaSelect, FocalPoint, SEOEditor, HistoryEditor, AnalyticsEditor } from './editor-extras.jsx';
+import { BlockEditor, SectionColorControls, MediaSelect, FocalPoint, SEOEditor, HistoryEditor, AnalyticsEditor } from './editor-extras.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import LivePreview from './live-preview.jsx';
 import { blankEvent, categories, completeEvent } from '../../lib/program.js';
@@ -26,7 +26,7 @@ const pageLabels={
 const labelFor=path=>pageLabels[path.startsWith('/en/')?path.slice(3):path]?.[path.startsWith('/en/')?1:0]??path;
 const workspaces=[
   {id:'pages',name:'Pages',tabs:{content:'Content',blocks:'Sections',seo:'SEO'}},
-  {id:'design',name:'Design',tabs:{sections:'Backgrounds',fonts:'Typography'}},
+  {id:'design',name:'Design',tabs:{sections:'Section colors',fonts:'Typography'}},
   {id:'festival',name:'Festival',tabs:{dates:'Festival dates',program:'Programme'}},
   {id:'media',name:'Media',tabs:{images:'Images'}},
   {id:'settings',name:'Settings',tabs:{history:'Publishing history',analytics:'Analytics'}},
@@ -112,6 +112,22 @@ export default function Editor() {
       if (value) edits[key] = value;
       else delete edits[key];
       return { ...previous, [group]: edits };
+    });
+  }
+
+  function updateSectionColor(id, role, value) {
+    if (role === 'background') {
+      updateAppearance('sectionBackgrounds', id, value);
+      return;
+    }
+    setDraft(previous => {
+      const sections = { ...previous.sectionAppearance };
+      const appearance = { ...sections[id] };
+      if (value) appearance[role] = value;
+      else delete appearance[role];
+      if (Object.keys(appearance).length) sections[id] = appearance;
+      else delete sections[id];
+      return { ...previous, sectionAppearance: sections };
     });
   }
 
@@ -243,22 +259,13 @@ export default function Editor() {
             </details>)}
           </div>}
           {tab === 'sections' && <div className="editor-settings">
-            {(state.sections[path] ?? []).map(({ id, name, shared }) => {
-              const color = draft.sectionBackgrounds?.[id] ?? '';
-              return <label className={"editor-setting"+(id===selectedSection?" is-selected":"")} id={"section-setting-"+id} key={id}>
-                <span>{name}{shared && <small>Sitewide</small>}</span>
-                <span className="editor-color-picker">
-                  {color && <span className="editor-swatch" style={{ backgroundColor: color }} aria-hidden="true" />}
-                  <select value={color} onChange={(event) => updateAppearance('sectionBackgrounds', id, event.target.value)}>
-                    <option value="">Use site background</option>
-                    {Object.entries(state.sectionColors).map(([hex, label]) =>
-                      <option key={hex} value={hex}>{label}</option>
-                    )}
-                  </select>
-                </span>
-              </label>;
-            })}
-            {selectedSection&&!(state.sections[path]??[]).some(section=>section.id===selectedSection)&&<p className="editor-hint">This section does not have a dedicated background setting.</p>}
+            {(state.sections[path] ?? []).map(({ id, name, shared }) =>
+              <fieldset className={"editor-font-card editor-section-card"+(id===selectedSection?" is-selected":"")} id={"section-setting-"+id} key={id}>
+                <legend>{name}{shared && <small> · Sitewide</small>}</legend>
+                <SectionColorControls colors={state.sectionColors} background={draft.sectionBackgrounds?.[id]}
+                  appearance={draft.sectionAppearance?.[id]} onChange={(role, value) => updateSectionColor(id, role, value)}/>
+              </fieldset>
+            )}
           </div>}
           {tab === 'fonts' && <div className="editor-settings">
             {Object.entries(state.fontRoles).map(([id, role]) => {

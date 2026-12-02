@@ -5,7 +5,7 @@ import archivedMedia from '../../../content/archived-media.json';
 import { contentRoutes, getContentCatalog, validContent } from '../../../lib/content-copy.js';
 import { validFestivalDates, festivalDates, defaultDates } from '../../../lib/festival-dates.js';
 import { completeEvent, validEvents } from '../../../lib/program.js';
-import { getSectionsByPage, validSectionColors } from '../../../lib/sections.js';
+import { getSectionsByPage, validSectionAppearances, validSectionColors } from '../../../lib/sections.js';
 import { revalidateTag } from 'next/cache';
 import { publicPageTag } from '../../../lib/public-page-cache.js';
 import { put } from '@vercel/blob';
@@ -44,6 +44,7 @@ function validate(draft) {
   if (!draft || typeof draft !== 'object' || Array.isArray(draft)) return false;
   return Object.entries(draft).every(([route, edits]) => {
     if (!edits || typeof edits !== 'object' || Array.isArray(edits)) return false;
+    if (route === 'sectionAppearance') return validSectionAppearances(edits);
     if (route === 'sectionBackgrounds') return validSectionColors(edits);
     if (route === 'programEvents') return validEvents(edits, festivalDates(draft));
     if (route === 'content') return validContent(edits);
