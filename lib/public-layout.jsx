@@ -14,6 +14,8 @@ export default async function PublicLayout({ children, lang }) {
   const document = await publicDocument();
   return <html lang={lang} suppressHydrationWarning>
     <head>
+      <link rel="manifest" href="/festival.webmanifest"/>
+      <link rel="apple-touch-icon" href="/festival-media/press/48-Logo-Sort-Emblem.png"/>
       <link rel="stylesheet" href="/festival-native.css"/>
       <script dangerouslySetInnerHTML={{ __html: bootScript }}/>
     </head>

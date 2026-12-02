@@ -33,6 +33,20 @@ const fontStyles = await fetch(base + '/festival-fonts/fjalla-one/index.css');
 assert.equal(fontStyles.status, 200);
 const fontPath = /url\(\.\/(files\/[^)]+\.woff2)\)/.exec(await fontStyles.text())[1];
 assert.equal((await fetch(base + '/festival-fonts/fjalla-one/' + fontPath)).status, 200);
+const manifestUrl = new URL('/festival.webmanifest', base);
+const manifestResponse = await fetch(manifestUrl);
+assert.equal(manifestResponse.status, 200);
+const manifest = await manifestResponse.json();
+const appScope = new URL(manifest.scope, manifestUrl);
+assert.equal(manifest.display, 'standalone');
+assert.equal(new URL(manifest.start_url, manifestUrl).href, base + '/');
+assert.equal(appScope.href, base + '/');
+for (const icon of manifest.icons) {
+  const response = await fetch(new URL(icon.src, manifestUrl));
+  assert.equal(response.status, 200);
+  const { width, height } = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
+  assert.equal(icon.sizes, width + 'x' + height);
+}
 const [,initial]=await req('/api/editor');
 assert.equal(initial.pages.length,28);
 const bitmap=await sharp({create:{width:320,height:240,channels:3,background:'#ff533d'}}).png().toBuffer();
@@ -97,6 +111,12 @@ for(const path of initial.pages){
  const activeLanguage = path.startsWith('/en/') ? 'en' : 'da';
  assert.equal($('.fn-languages a[aria-current=page]').attr('lang'), activeLanguage, path);
  assert.equal($('.fn-header-floating .fn-languages a').length,2,path);
+ assert.equal($('link[rel=manifest]').attr('href'), manifestUrl.pathname, path);
+ for (const link of $('.fn-languages a').toArray()) {
+   const href = $(link).attr('href');
+   assert.ok(href.startsWith('/') && !href.startsWith('//'), path + ' language link is origin-relative');
+   assert.ok(new URL(href, base).href.startsWith(appScope.href), path + ' language link is within app scope');
+ }
  assert.equal($('iframe').length,0,path);
  const prefix=path.startsWith('/en/')?'/en/':'/';
  assert.equal($('.fn-footer-social .fn-socials a').length,3,path);
