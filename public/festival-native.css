@@ -450,7 +450,6 @@ html:has(.fn-native) { background: var(--fn-coral); scrollbar-gutter:stable; }
   min-width: 0;
 }
 .fn-home-explore .fn-card picture { grid-area: tile; aspect-ratio: 5 / 4; }
-.fn-home-explore .fn-card:first-child picture { aspect-ratio: 1 / 1; }
 .fn-home-explore .fn-card > div {
   grid-area: tile;
   position: relative;
@@ -502,7 +501,7 @@ html:has(.fn-native) { background: var(--fn-coral); scrollbar-gutter:stable; }
     object-fit: contain;
   }
   .fn-home-explore .fn-cards { gap: 20px; }
-  .fn-home-explore .fn-card picture, .fn-home-explore .fn-card:first-child picture { aspect-ratio: 4 / 3; }
+  .fn-home-explore .fn-card picture { aspect-ratio: 4 / 3; }
   .fn-header-floating .fn-languages { bottom: max(12px, env(safe-area-inset-bottom)); right: var(--fn-gutter); }
 }
 
