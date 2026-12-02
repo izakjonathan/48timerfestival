@@ -429,8 +429,8 @@ html:has(.fn-native) { background: var(--fn-coral); scrollbar-gutter:stable; }
   height: calc(95svh - 2 * var(--fn-poster-frame));
   max-height: none;
   aspect-ratio: auto;
-  object-fit: cover;
-  object-position: 50% 46%;
+  object-fit: contain;
+  object-position: center;
 }
 
 /* Directly after the date strip: a centred programme announcement. */
