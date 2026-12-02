@@ -416,12 +416,17 @@ html:has(.fn-native) { background: var(--fn-coral); scrollbar-gutter:stable; }
 .fn-main:not(.fn-home) > :first-child:not(.fn-inner-banner),
 .fn-main:not(.fn-home) > .fn-inner-banner:first-child:has(.fn-inner-banner-empty) { padding-top: max(calc(var(--fn-header-height) + 24px), var(--fn-section)); }
 
-.fn-home .fn-home-poster { position: relative; padding: 0; }
+/* Leave the editor-controlled section background visible around the artwork. */
+.fn-home .fn-home-poster {
+  --fn-poster-frame: clamp(6px, 1vw, 12px);
+  position: relative;
+  padding: var(--fn-poster-frame);
+}
 .fn-home-poster .fn-hero-art { margin: 0; }
 .fn-home-poster .fn-hero-art picture { display: block; width: 100%; }
 .fn-home-poster .fn-hero-art img {
   width: 100%;
-  height: 95svh;
+  height: calc(95svh - 2 * var(--fn-poster-frame));
   max-height: none;
   aspect-ratio: auto;
   object-fit: cover;
