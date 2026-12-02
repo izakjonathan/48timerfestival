@@ -65,7 +65,7 @@ export function Header({route,document}) {
     <a className="fn-skip" href="#main-content">{localized(lang,'Gå til indhold','Skip to content')}</a>
     <div className="fn-header-bar">
       <button className="fn-menu-toggle" type="button" aria-expanded="false" aria-controls="fn-menu" aria-label={open} data-open-label={open} data-close-label={close}><span/><span/><span/></button>
-      <nav className="fn-languages" aria-label="Language / Sprog"><a href={danish} lang="da" hrefLang="da" aria-label="Dansk" aria-current={lang==='da'?'page':undefined}>DA</a><a href={'/en'+danish} lang="en" hrefLang="en" aria-label="English" aria-current={lang==='en'?'page':undefined}>EN</a></nav>
+      <nav className="fn-languages" aria-label="Language / Sprog"><a href={danish} lang="da" hrefLang="da" aria-label="DA – Dansk" aria-current={lang==='da'?'page':undefined}>DA</a><a href={'/en'+danish} lang="en" hrefLang="en" aria-label="EN – English" aria-current={lang==='en'?'page':undefined}>EN</a></nav>
       <SiteLink href={routeFor(lang)} className="fn-logo" aria-label={localized(lang,'48TIMER Festival forside','48TIMER Festival home')}>
         <svg className="fn-logo-filter" width="0" height="0" aria-hidden="true"><filter id="fn-logo-tint" colorInterpolationFilters="sRGB"><feFlood floodColor="#fff642" result="tint"/><feBlend in="SourceGraphic" in2="tint" mode="multiply" result="color"/><feComposite in="color" in2="SourceGraphic" operator="in"/></filter></svg>
         <img src={optimized(logoSrc,128)} data-original={logoSrc} alt="48TIMER Festival" width="64" height="64"/>

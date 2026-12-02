@@ -1,9 +1,13 @@
 'use client';
 import {useState} from 'react';
-import {sectionColorRoles} from '../../lib/design.js';
+import {paletteContrast, sectionColorRoles} from '../../lib/design.js';
 import {blockTypes,newBlock} from '../../lib/editorial.js';
 
 export function SectionColorControls({ colors, background, defaultBackground = true, appearance, onChange }) {
+ const warnings = [
+   ['Content', paletteContrast(background, appearance?.content ?? '#222453')],
+   ['Button', paletteContrast(appearance?.buttonBackground, appearance?.buttonText ?? '#222453')],
+ ].filter(([, ratio]) => ratio !== null && ratio < 4.5);
  return <div className="editor-section-colors">
    {[['background', 'Background color'], ...Object.entries(sectionColorRoles)].map(([role, label]) => {
      const color = (role === 'background' ? background : appearance?.[role]) ?? '';
@@ -17,6 +21,9 @@ export function SectionColorControls({ colors, background, defaultBackground = t
        </span>
      </label>;
    })}
+   {warnings.length > 0 && <p className="editor-contrast-warning" aria-live="polite">
+     {warnings.map(([label, ratio]) => label + ' contrast ' + ratio.toFixed(2) + ':1').join(' · ')}. Aim for 4.5:1 for normal text.
+   </p>}
  </div>;
 }
 

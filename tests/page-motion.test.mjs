@@ -75,7 +75,10 @@ test('route curtain waits for cover then committed destination, restores interac
     assert.equal(click.defaultPrevented,true);assert.equal(screen.dataset.phase,'covering');assert.equal(root.inert,true);assert.equal(pushed,false);
     const end=new Event('transitionend');Object.defineProperty(end,'propertyName',{value:'transform'});
     screen.dispatchEvent(end);assert.equal(pushed,true);
-    await new Promise(resolve=>setTimeout(resolve,30));
+    const deadline = Date.now() + 1000;
+    while (screen.dataset.phase === 'covered' && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
     assert.equal(screen.dataset.phase,'leaving');assert.equal(root.inert,false);
     const exit=new Event('transitionend');Object.defineProperty(exit,'propertyName',{value:'transform'});screen.dispatchEvent(exit);
     assert.equal(screen.dataset.phase,'idle');

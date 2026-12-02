@@ -20,6 +20,8 @@ Section backgrounds apply to the corresponding Danish and English sections; shar
 
 All 54 original image keys are mapped to independent storage in `content/archived-media.json`. Original festival press PNGs are served losslessly from `public/festival-media/press`; other images are archived as WebP in the production private Blob store. Legacy asset paths redirect to their archived equivalents; responsive image optimization and editable replacements remain supported. Keep the archive objects when cleaning up the Blob store. Event registration submits through the native server endpoint to the 48timers Google Sheet when the Apps Script integration is configured; the original Google Form is the unconfigured fallback. See integrations/README.md. Volunteer registration posts to the native Next.js endpoint and the same authenticated Apps Script web app, writing to a separate private Volunteers tab. No live WordPress forms, assets, verification fields, or remote runtime are required. The former domain's internal links are normalized locally and old /wp-content/uploads/ paths redirect to the archived media. The archive map uses Leaflet and Esri map tiles. Real form delivery should be checked with the festival organisers before switching the domain.
 
+The two homepages are regenerated every five minutes and invalidated on publish and rollback. The font palette is self-hosted from the licensed Fontsource packages; `npm run dev` and `npm run build` prepare those assets automatically.
+
 ## Content migration
 
 Run `npm run migrate-content` to regenerate structured page content from the archived compressed snapshots. This is deliberate maintenance; normal Next.js builds use the checked-in structured JSON directly. Reconcile field IDs and image keys before replacing snapshots.
@@ -35,6 +37,6 @@ Run `npm run migrate-content` to regenerate structured page content from the arc
 
 ## Quality checks
 
-Run `node --test tests/*.test.mjs` for date, import, block, media, SEO and history validation. For HTTP integration testing, start a local production build with no production Blob credentials and an isolated test editor file using port 4328; run `node tests/editorial-http.mjs`. It saves, publishes and restores synthetic content locally, checks metadata and links across all 28 pages, validates event pages, share-card rendering and aggregate analytics. Never target a live deployment with this write test.
+Run `npm test` for date, import, block, media, SEO and history validation. For HTTP integration testing, start a local production build with no production Blob credentials and an isolated test editor file using port 4328; run `node tests/editorial-http.mjs`. It saves, publishes and restores synthetic content locally, checks metadata and links across all 28 pages, validates event pages, share-card rendering and aggregate analytics. Never target a live deployment with this write test.
 
 For a read-only link audit, run `node scripts/check-links.mjs https://48timerfestival-nextjs.vercel.app --external`. HTTP 404/410 responses are flagged as broken; other failures (rate limits, blocked requests, timeouts) are inconclusive and must be checked manually.

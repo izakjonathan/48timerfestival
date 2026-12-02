@@ -14,8 +14,6 @@ export default async function PublicLayout({ children, lang }) {
   const document = await publicDocument();
   return <html lang={lang} suppressHydrationWarning>
     <head>
-      <link rel="preconnect" href="https://fonts.googleapis.com"/>
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous"/>
       <link rel="stylesheet" href="/festival-native.css"/>
       <script dangerouslySetInnerHTML={{ __html: bootScript }}/>
     </head>

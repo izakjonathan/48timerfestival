@@ -119,3 +119,5 @@ body { margin: 0; background: #171715; color: #f3f0e8; font: 15px system-ui, san
 
 .editor-section-colors { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:0 12px; }
 .editor-section-card small { font-weight:400; color:#bfbcb1; }
+
+.editor-contrast-warning { grid-column:1 / -1; color:#ffe599; font-size:.875rem; margin:4px 0; }

@@ -20,6 +20,19 @@ if (process.env.FESTIVAL_EDITOR_PASSWORD) {
   }
   assert.equal((await fetch(base + '/admin', { headers: editorHeaders })).status, 200);
 }
+const homeRoutes = ['/', '/en/'];
+const homeThemes = {};
+for (const path of homeRoutes) {
+  const [, html] = await req(path);
+  const $ = load(html);
+  homeThemes[path] = $('meta[name=theme-color]').attr('content');
+  assert.equal($('link[href^="/festival-fonts/"]').length > 0, true);
+  assert.equal($('link[href*="fonts.googleapis.com"]').length, 0);
+}
+const fontStyles = await fetch(base + '/festival-fonts/fjalla-one/index.css');
+assert.equal(fontStyles.status, 200);
+const fontPath = /url\(\.\/(files\/[^)]+\.woff2)\)/.exec(await fontStyles.text())[1];
+assert.equal((await fetch(base + '/festival-fonts/fjalla-one/' + fontPath)).status, 200);
 const [,initial]=await req('/api/editor');
 assert.equal(initial.pages.length,28);
 const bitmap=await sharp({create:{width:320,height:240,channels:3,background:'#ff533d'}}).png().toBuffer();
@@ -158,6 +171,13 @@ const [analytics]=await req('/api/analytics',{path:route});assert.equal(analytic
 const [,stats]=await req('/api/analytics');assert.equal(stats.total,statsBefore.total+1);assert(stats.pages.some(([p])=>p===route));
 const broken=[];for(const path of internal){const response=await fetch(base+path,{redirect:'follow'});if(!response.ok)broken.push([path,response.status]);}
 const [restore,restored]=await req('/api/editor',{action:'restore',revision:pub.revision,historyId:pub.history[0].id});assert.equal(restore.status,200);assert.deepEqual(restored.published,initial.published);assert(restored.history.length>=2);
+for (const path of homeRoutes) {
+  const [, html] = await req(path);
+  const $ = load(html);
+  assert.equal($('meta[name=theme-color]').attr('content'), homeThemes[path], path + ' refreshed after rollback');
+}
+const [removedEvent] = await req(eventPath);
+assert.equal(removedEvent.status, 404, 'rolled-back event no longer resolves');
 console.log('Internal link check:',internal.size,'links; broken:',JSON.stringify(broken));
 console.log('External links discovered:',external.size);
 console.log('All 28 routes, bilingual metadata, OG image, sitemap, blocks, history, publish, restore, event details and aggregate analytics passed.');

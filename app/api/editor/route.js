@@ -6,7 +6,7 @@ import { contentRoutes, getContentCatalog, validContent } from '../../../lib/con
 import { validFestivalDates, festivalDates, defaultDates } from '../../../lib/festival-dates.js';
 import { completeEvent, validEvents } from '../../../lib/program.js';
 import { getSectionsByPage, validSectionAppearances, validSectionColors } from '../../../lib/sections.js';
-import { revalidateTag } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { publicPageTag } from '../../../lib/public-page-cache.js';
 import { put } from '@vercel/blob';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -131,7 +131,11 @@ export async function POST(request) {
     console.error('Editor save failed', error);
     return json({ error: 'Editor storage is unavailable. Try again.' }, 503);
   }
-  if (input.action !== 'save') revalidateTag(publicPageTag, { expire: 0 });
+  if (input.action !== 'save') {
+    revalidateTag(publicPageTag, { expire: 0 });
+    revalidatePath('/');
+    revalidatePath('/en');
+  }
   return json(clientState(state));
 }
 

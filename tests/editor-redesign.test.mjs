@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {resolveTypography, validTypography, fontSettings} from '../lib/design.js';
+import {resolveTypography, validTypography, fontSettings, paletteContrast} from '../lib/design.js';
 import {newBlock,validBlocks,completeBlock} from '../lib/editorial.js';
 const pages=JSON.parse(readFileSync(new URL('../content/native-pages.json',import.meta.url),'utf8'));
 const plain=n=>typeof n==='string'?n:(n.children??[]).map(plain).join('');
@@ -29,4 +29,11 @@ test('English source pages use translated public copy and retain paired native m
  assert.match(copy('/en/bliv-aktoer/'),/Submit your event idea/);
  assert.match(copy('/bliv-aktoer/'),/Tilmeld din idé/);
  for(const route of ['/bliv-aktoer/','/en/bliv-aktoer/'])assert.ok(pages[route].content.flatMap(s=>(s.rows??[]).flat(2)).some(m=>m.type==='registration'));
+});
+
+test('font decisions use local stylesheets and contrast uses the saved palette', () => {
+ assert.deepEqual(fontSettings({body:'Inter'}).hrefs, ['/festival-fonts/fjalla-one/index.css', '/festival-fonts/inter/index.css']);
+ assert.equal(paletteContrast('#222453','#222453'),1);
+ assert.ok(paletteContrast('#fff642','#222453') > 4.5);
+ assert.equal(paletteContrast('', '#222453'),null);
 });
