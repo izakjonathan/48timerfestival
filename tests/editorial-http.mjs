@@ -41,18 +41,26 @@ const upload=await fetch(base+'/api/editor',{method:'POST',headers:{...editorHea
 const asset=await upload.json();assert.equal(asset.width,320);assert.equal(asset.height,240);assert.match(asset.url,/^\/media\//);
 const assetResponse=await fetch(base+asset.url);assert.equal(assetResponse.status,200);assert.equal(assetResponse.headers.get('content-type'),'image/webp');
 assert.equal(initial.sectionColors['#222453'], 'Dark blue');
-const appearance={content:'#fff642',buttonBackground:'#f43372',buttonText:'#222453'};
-const route='/en/',block={...newBlock('split'),heading:'TEST BLOCK',color:'#222453',appearance,button:'Test link',href:'/en/program/',body:'TEST DESCRIPTION',position:'bottom',image:asset.url,alt:'Test image',focus:{x:10,y:70}};
+const customColor = '#7b35c9';
+const appearance={content:'#fff642',buttonBackground:customColor,buttonText:'#222453'};
+const route='/en/',block={...newBlock('split'),heading:'TEST BLOCK',color:customColor,appearance,button:'Test link',href:'/en/program/',body:'TEST DESCRIPTION',position:'bottom',image:asset.url,alt:'Test image',focus:{x:10,y:70}};
 const dates=initial.draft.festivalDates??initial.defaultDates;
 const eventId='00000000-0000-0000-0000-000000000000';
 const event={day:dates.start,start:'19:00',end:'21:00',category:'music',titleDa:'Test dansk',titleEn:'Test event',venue:'Example venue',address:'Blågårds Plads 2, København N',descriptionDa:'Dansk test',descriptionEn:'English test',link:''};
-const draft={...initial.draft,sectionAppearance:{'/et_pb_section_2':appearance},sectionBackgrounds:{...initial.draft.sectionBackgrounds,'/et_pb_section_0':'#f43372','/et_pb_section_2':'#222453'},mediaLibrary:{...initial.draft.mediaLibrary,[asset.url]:'Test image'},mediaDimensions:{...initial.draft.mediaDimensions,[asset.url]:{width:asset.width,height:asset.height}},blocks:{[route]:[block]},seo:{[route]:{title:'TEST SEO',description:'TEST META',image:asset.url}},programEvents:{[eventId]:event}};
+const draft={...initial.draft,customColors:[customColor],sectionAppearance:{'/et_pb_section_2':appearance},sectionBackgrounds:{...initial.draft.sectionBackgrounds,'/et_pb_section_0':'#f43372','/et_pb_section_2':customColor},mediaLibrary:{...initial.draft.mediaLibrary,[asset.url]:'Test image'},mediaDimensions:{...initial.draft.mediaDimensions,[asset.url]:{width:asset.width,height:asset.height}},blocks:{[route]:[block]},seo:{[route]:{title:'TEST SEO',description:'TEST META',image:asset.url}},programEvents:{[eventId]:event}};
 const [invalid]=await req('/api/editor',{action:'save',revision:initial.revision,draft:{...draft,blocks:{[route]:[{...block,href:'javascript:alert(1)'}]}}});assert.equal(invalid.status,400);
 const [invalidColor]=await req('/api/editor',{action:'save',revision:initial.revision,draft:{...draft,sectionAppearance:{'/et_pb_section_2':{buttonText:'red'}}}});assert.equal(invalidColor.status,400);
+const [unregistered] = await req('/api/editor',{action:'save',revision:initial.revision,draft:{...draft,customColors:[]}});
+assert.equal(unregistered.status,400);
+const [badPalette] = await req('/api/editor',{action:'save',revision:initial.revision,draft:{...draft,customColors:['#7b35c9;display:none']}});
+assert.equal(badPalette.status,400);
 const [preview,payload]=await req('/api/editor',{path:route,draft:JSON.stringify(draft)},true);assert.equal(preview.status,200);assert.match(payload,/festival-draft-preview/);
 const saves = await Promise.all([0, 1].map(() => req('/api/editor', { action: 'save', revision: initial.revision, draft })));
 assert.deepEqual(saves.map(([response]) => response.status).sort(), [200, 409]);
 const [,saved] = saves.find(([response]) => response.status === 200);
+assert.deepEqual(saved.draft.customColors, [customColor]);
+const [,reloaded] = await req('/api/editor');
+assert.equal(reloaded.sectionColors[customColor], '#7B35C9');
 const [pubResponse,pub]=await req('/api/editor',{action:'publish',revision:saved.revision,draft:saved.draft});assert.equal(pubResponse.status,200,JSON.stringify(pub));
 assert(pub.history.length>=1);
 const [stale]=await req('/api/editor',{action:'publish',revision:saved.revision,draft});assert.equal(stale.status,409);
@@ -86,7 +94,7 @@ for(const path of initial.pages){
  assert.equal($('.fn-footer-date').length,0,path);
  assert.match($('.fn-copyright').text(),/^\s*\d{4} ©/);
 
- if(path===route){assert.match($('title').text(),/TEST SEO/);assert.equal($('meta[name=description]').attr('content'),'TEST META');assert.match($('.fn-custom-block').text(),/TEST BLOCK/);assert.match($('.fn-custom-block').attr('style'),/--fn-section-button-bg:#f43372/);assert.match($('.fn-block-photo img').attr('style'),/10% 70%/);assert.equal($('.fn-block-photo img').attr('alt'),'Test image');}
+ if(path===route){assert.match($('title').text(),/TEST SEO/);assert.equal($('meta[name=description]').attr('content'),'TEST META');assert.match($('.fn-custom-block').text(),/TEST BLOCK/);assert.match($('.fn-custom-block').attr('style'),/background-color:#7b35c9/);assert.match($('.fn-custom-block').attr('style'),/--fn-section-button-bg:#7b35c9/);assert.match($('.fn-block-photo img').attr('style'),/10% 70%/);assert.equal($('.fn-block-photo img').attr('alt'),'Test image');}
  if(path==='/')assert.equal($('.fn-custom-block').length,0);
  if(path==='/'||path==='/en/'){
    const sections=$('.fn-home').children().filter((_,el)=>!$(el).hasClass('fn-custom-block')).toArray();
@@ -101,9 +109,9 @@ for(const path of initial.pages){
    assert.equal($('.fn-home-explore .fn-card[data-fn-reveal=media]').length,3);
    assert.equal($('.fn-home-program h2[data-fn-reveal=heading]').length,1);
    const programStyle = $('.fn-home-program').attr('style');
-   assert.match(programStyle,/background-color:#222453/);
+   assert.match(programStyle,/background-color:#7b35c9/);
    assert.match(programStyle,/--fn-section-content:#fff642/);
-   assert.match(programStyle,/--fn-section-button-bg:#f43372/);
+   assert.match(programStyle,/--fn-section-button-bg:#7b35c9/);
    assert.match(programStyle,/--fn-section-button-text:#222453/);
    assert.equal($('.fn-home-poster [data-fn-reveal]').length,0);
    assert.equal($('.fn-home-explore .fn-about').length,1);

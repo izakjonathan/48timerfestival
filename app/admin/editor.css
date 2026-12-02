@@ -121,3 +121,8 @@ body { margin: 0; background: #171715; color: #f3f0e8; font: 15px system-ui, san
 .editor-section-card small { font-weight:400; color:#bfbcb1; }
 
 .editor-contrast-warning { grid-column:1 / -1; color:#ffe599; font-size:.875rem; margin:4px 0; }
+
+.editor input[type=color] { inline-size:72px; block-size:44px; padding:4px; cursor:pointer; }
+.editor-brand-palette { display:flex; flex-wrap:wrap; gap:8px; list-style:none; margin:0; padding:0; }
+.editor-brand-palette li { display:flex; align-items:center; gap:8px; padding:6px 10px; border:1px solid #535149; border-radius:6px; }
+.editor-brand-palette .editor-swatch { outline:1px solid #777; }

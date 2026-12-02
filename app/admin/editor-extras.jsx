@@ -3,6 +3,25 @@ import {useState} from 'react';
 import {paletteContrast, sectionColorRoles} from '../../lib/design.js';
 import {blockTypes,newBlock} from '../../lib/editorial.js';
 
+export function BrandColors({ colors, addColor }) {
+ const [color, setColor] = useState('#ffffff');
+ const exists = Object.hasOwn(colors, color);
+ return <div className="editor-settings">
+   <h2>Brand colors</h2>
+   <div className="editor-inline">
+     <label>New color<input type="color" value={color} onChange={event => setColor(event.target.value.toLowerCase())}/></label>
+     <output>{color.toUpperCase()}</output>
+     <button type="button" disabled={exists} onClick={() => addColor(color)}>Add color</button>
+   </div>
+   {exists && <p className="editor-hint">This color is already in the palette.</p>}
+   <ul className="editor-brand-palette" aria-label="Brand palette">
+     {Object.entries(colors).map(([hex, name]) =>
+       <li key={hex}><span className="editor-swatch" style={{ backgroundColor: hex }} aria-hidden="true"/>{name}</li>
+     )}
+   </ul>
+ </div>;
+}
+
 export function SectionColorControls({ colors, background, defaultBackground = true, appearance, onChange }) {
  const warnings = [
    ['Content', paletteContrast(background, appearance?.content ?? '#222453')],

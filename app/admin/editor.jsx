@@ -1,13 +1,13 @@
 'use client';
 
 import { mediaLibrary } from '../../lib/editorial.js';
-import { BlockEditor, SectionColorControls, MediaSelect, FocalPoint, SEOEditor, HistoryEditor, AnalyticsEditor } from './editor-extras.jsx';
+import { BlockEditor, BrandColors, SectionColorControls, MediaSelect, FocalPoint, SEOEditor, HistoryEditor, AnalyticsEditor } from './editor-extras.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import LivePreview from './live-preview.jsx';
 import { blankEvent, categories, completeEvent } from '../../lib/program.js';
 import { defaultDates, festivalDates, festivalDaysFor, formatDates, validFestivalDates } from '../../lib/festival-dates.js';
 import { importProgramme, template } from '../../lib/program-import.js';
-import { googleFonts, resolveTypography, typographyLimits } from '../../lib/design.js';
+import { brandColorChoices, googleFonts, resolveTypography, typographyLimits } from '../../lib/design.js';
 
 const weightNames = { 100: 'Thin', 200: 'Extra light', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semibold', 700: 'Bold', 800: 'Extra bold', 900: 'Black' };
 const numberOptions = (min, max, step, current, defaultValue) => [...new Set([
@@ -26,7 +26,7 @@ const pageLabels={
 const labelFor=path=>pageLabels[path.startsWith('/en/')?path.slice(3):path]?.[path.startsWith('/en/')?1:0]??path;
 const workspaces=[
   {id:'pages',name:'Pages',tabs:{content:'Content',blocks:'Sections',seo:'SEO'}},
-  {id:'design',name:'Design',tabs:{sections:'Section colors',fonts:'Typography'}},
+  {id:'design',name:'Design',tabs:{sections:'Section colors',palette:'Brand colors',fonts:'Typography'}},
   {id:'festival',name:'Festival',tabs:{dates:'Festival dates',program:'Programme'}},
   {id:'media',name:'Media',tabs:{images:'Images'}},
   {id:'settings',name:'Settings',tabs:{history:'Publishing history',analytics:'Analytics'}},
@@ -112,6 +112,13 @@ export default function Editor() {
       if (value) edits[key] = value;
       else delete edits[key];
       return { ...previous, [group]: edits };
+    });
+  }
+
+  function addBrandColor(color) {
+    setDraft(previous => {
+      if (Object.hasOwn(brandColorChoices(previous.customColors), color)) return previous;
+      return { ...previous, customColors: [...(previous.customColors ?? []), color] };
     });
   }
 
@@ -202,6 +209,7 @@ export default function Editor() {
     }
   }
 
+  const colors = brandColorChoices(draft.customColors);
   const library=mediaLibrary(state?.images,draft);
   const images = Object.entries(state?.images[path] ?? {}).filter(([, image]) =>
     image.label.toLowerCase().includes(filter.toLowerCase())
@@ -227,7 +235,7 @@ export default function Editor() {
         <section className="editor-fields">
           <nav aria-label="Editor sections" className="editor-tabs">{Object.entries(workspace.tabs).map(([key,title])=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>chooseTab(key)}>{title}</button>)}</nav>
           {['blocks','sections','images','seo'].includes(tab)&&<label className="editor-page-picker">Page<select value={path} onChange={event=>changePage(event.target.value)}>{['English','Dansk'].map(language=><optgroup key={language} label={language}>{state.pages.filter(route=>languageFor(route)===language).map(route=><option key={route} value={route}>{labelFor(route)}</option>)}</optgroup>)}</select></label>}
-          {tab==='blocks'&&<BlockEditor route={path} blocks={draft.blocks?.[path]} update={blocks=>updateAppearance('blocks',path,blocks)} colors={state.sectionColors} library={library} selectedId={selectedBlock}/>}
+          {tab==='blocks'&&<BlockEditor route={path} blocks={draft.blocks?.[path]} update={blocks=>updateAppearance('blocks',path,blocks)} colors={colors} library={library} selectedId={selectedBlock}/>}
           {tab==='seo'&&<SEOEditor route={path} seo={draft.seo?.[path]} defaults={state.seoDefaults?.[path]} library={library} onChange={value=>updateAppearance('seo',path,value)}/>}
           {tab==='history'&&<HistoryEditor history={state.history??[]} publishedAt={state.publishedAt} publishedRevision={state.publishedRevision} disabled={disabled} restore={id=>submit('restore',id)}/>}
           {tab==='analytics'&&<AnalyticsEditor/>}
@@ -262,11 +270,12 @@ export default function Editor() {
             {(state.sections[path] ?? []).map(({ id, name, shared }) =>
               <fieldset className={"editor-font-card editor-section-card"+(id===selectedSection?" is-selected":"")} id={"section-setting-"+id} key={id}>
                 <legend>{name}{shared && <small> · Sitewide</small>}</legend>
-                <SectionColorControls colors={state.sectionColors} background={draft.sectionBackgrounds?.[id]}
+                <SectionColorControls colors={colors} background={draft.sectionBackgrounds?.[id]}
                   appearance={draft.sectionAppearance?.[id]} onChange={(role, value) => updateSectionColor(id, role, value)}/>
               </fieldset>
             )}
           </div>}
+          {tab === 'palette' && <BrandColors colors={colors} addColor={addBrandColor}/>}
           {tab === 'fonts' && <div className="editor-settings">
             {Object.entries(state.fontRoles).map(([id, role]) => {
               const settings = resolveTypography(id, draft.fonts, draft.typography);

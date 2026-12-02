@@ -1,6 +1,6 @@
 import {defaultSEO} from '../../../lib/seo.js';
 import { validBlocks, completeBlock, validSEO, validLibrary, validFocus, isMedia, clientState, historyList, recordPublication } from '../../../lib/editorial.js';
-import { fontRoles, googleFonts, sectionColors, validTypography } from '../../../lib/design.js';
+import { brandColorChoices, fontRoles, googleFonts, validCustomColors, validTypography } from '../../../lib/design.js';
 import archivedMedia from '../../../content/archived-media.json';
 import { contentRoutes, getContentCatalog, validContent } from '../../../lib/content-copy.js';
 import { validFestivalDates, festivalDates, defaultDates } from '../../../lib/festival-dates.js';
@@ -31,7 +31,7 @@ export async function GET(request) {
   const { state } = snapshot;
   return json({
     ...clientState(state), writable: canWrite(), images: pageImages,
-    sections: getSectionsByPage(), sectionColors, fontRoles, googleFonts: Object.keys(googleFonts),
+    sections: getSectionsByPage(), sectionColors: brandColorChoices(state.draft.customColors), fontRoles, googleFonts: Object.keys(googleFonts),
     pages: Object.keys(pages), seoDefaults:Object.fromEntries(Object.keys(pages).map(route=>[route,defaultSEO(route,state.draft)])), contentCatalog: Object.fromEntries(contentRoutes.map(route=>[route,getContentCatalog(route)])), defaultDates,
   });
 }
@@ -42,13 +42,16 @@ function safeUrl(value) {
 
 function validate(draft) {
   if (!draft || typeof draft !== 'object' || Array.isArray(draft)) return false;
+  if (Object.hasOwn(draft, 'customColors') && !validCustomColors(draft.customColors)) return false;
+  const colors = brandColorChoices(draft.customColors);
   return Object.entries(draft).every(([route, edits]) => {
+    if (route === 'customColors') return true;
     if (!edits || typeof edits !== 'object' || Array.isArray(edits)) return false;
-    if (route === 'sectionAppearance') return validSectionAppearances(edits);
-    if (route === 'sectionBackgrounds') return validSectionColors(edits);
+    if (route === 'sectionAppearance') return validSectionAppearances(edits, colors);
+    if (route === 'sectionBackgrounds') return validSectionColors(edits, colors);
     if (route === 'programEvents') return validEvents(edits, festivalDates(draft));
     if (route === 'content') return validContent(edits);
-    if (route === 'blocks') return validBlocks(edits,Object.keys(pages));
+    if (route === 'blocks') return validBlocks(edits,Object.keys(pages),colors);
     if (route === 'seo') return validSEO(edits,Object.keys(pages));
     if (route === 'mediaLibrary') return validLibrary(edits);
     if (route === 'mediaDimensions') return Object.entries(edits).every(([url,size])=>isMedia(url)&&size&&['width','height'].every(k=>Number.isInteger(size[k])&&size[k]>0&&size[k]<=2400));
