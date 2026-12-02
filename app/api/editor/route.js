@@ -1,6 +1,6 @@
 import {defaultSEO} from '../../../lib/seo.js';
 import { validBlocks, completeBlock, validSEO, validLibrary, validFocus, isMedia, clientState, historyList, recordPublication } from '../../../lib/editorial.js';
-import { brandColorChoices, fontRoles, googleFonts, validCustomColors, validTypography } from '../../../lib/design.js';
+import { brandColorChoices, fontRoles, googleFonts, validCustomColors, validNavigationColors, validTypography } from '../../../lib/design.js';
 import archivedMedia from '../../../content/archived-media.json';
 import { contentRoutes, getContentCatalog, validContent } from '../../../lib/content-copy.js';
 import { validFestivalDates, festivalDates, defaultDates } from '../../../lib/festival-dates.js';
@@ -47,6 +47,7 @@ function validate(draft) {
   return Object.entries(draft).every(([route, edits]) => {
     if (route === 'customColors') return true;
     if (!edits || typeof edits !== 'object' || Array.isArray(edits)) return false;
+    if (route === 'navigationColors') return validNavigationColors(edits, colors);
     if (route === 'sectionAppearance') return validSectionAppearances(edits, colors);
     if (route === 'sectionBackgrounds') return validSectionColors(edits, colors);
     if (route === 'programEvents') return validEvents(edits, festivalDates(draft));
@@ -138,6 +139,7 @@ export async function POST(request) {
     revalidateTag(publicPageTag, { expire: 0 });
     revalidatePath('/');
     revalidatePath('/en');
+    revalidatePath('/en/');
   }
   return json(clientState(state));
 }

@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-import {paletteContrast, sectionColorRoles} from '../../lib/design.js';
+import {navigationColorRoles, paletteContrast, sectionColorRoles} from '../../lib/design.js';
 import {blockTypes,newBlock} from '../../lib/editorial.js';
 
 export function BrandColors({ colors, addColor }) {
@@ -22,6 +22,33 @@ export function BrandColors({ colors, addColor }) {
  </div>;
 }
 
+function ColorChoice({ colors, label, value = '', defaultLabel = 'Use site default', onChange }) {
+ return <label>{label}
+   <span className="editor-color-picker">
+     {value && <span className="editor-swatch" style={{ backgroundColor: value }} aria-hidden="true"/>}
+     <select value={value} onChange={event => onChange(event.target.value)}>
+       {defaultLabel && <option value="">{defaultLabel}</option>}
+       {Object.entries(colors).map(([hex, name]) => <option key={hex} value={hex}>{name}</option>)}
+     </select>
+   </span>
+ </label>;
+}
+
+export function NavigationColors({ colors, appearance, onChange }) {
+ const choice = (role, defaultLabel) => <ColorChoice key={role} colors={colors} label={navigationColorRoles[role]}
+   value={appearance?.[role]} defaultLabel={defaultLabel} onChange={value => onChange(role, value)}/>;
+ return <div className="editor-settings">
+   <fieldset className="editor-font-card">
+     <legend>DA / EN switcher</legend>
+     <div className="editor-section-colors">{['languageBackground', 'languageActiveBackground', 'languageText'].map(role => choice(role))}</div>
+   </fieldset>
+   <fieldset className="editor-font-card">
+     <legend>Menu button</legend>
+     <div className="editor-section-colors">{choice('menuIcon', 'Automatic · match section contrast')}</div>
+   </fieldset>
+ </div>;
+}
+
 export function SectionColorControls({ colors, background, defaultBackground = true, appearance, onChange }) {
  const warnings = [
    ['Content', paletteContrast(background, appearance?.content ?? '#222453')],
@@ -29,16 +56,10 @@ export function SectionColorControls({ colors, background, defaultBackground = t
  ].filter(([, ratio]) => ratio !== null && ratio < 4.5);
  return <div className="editor-section-colors">
    {[['background', 'Background color'], ...Object.entries(sectionColorRoles)].map(([role, label]) => {
-     const color = (role === 'background' ? background : appearance?.[role]) ?? '';
-     return <label key={role}>{label}
-       <span className="editor-color-picker">
-         {color && <span className="editor-swatch" style={{ backgroundColor: color }} aria-hidden="true"/>}
-         <select value={color} onChange={event => onChange(role, event.target.value)}>
-           {(role !== 'background' || defaultBackground) && <option value="">Use site default</option>}
-           {Object.entries(colors).map(([hex, name]) => <option key={hex} value={hex}>{name}</option>)}
-         </select>
-       </span>
-     </label>;
+     const value = role === 'background' ? background : appearance?.[role];
+     return <ColorChoice key={role} colors={colors} label={label} value={value}
+       defaultLabel={role !== 'background' || defaultBackground ? 'Use site default' : null}
+       onChange={color => onChange(role, color)}/>;
    })}
    {warnings.length > 0 && <p className="editor-contrast-warning" aria-live="polite">
      {warnings.map(([label, ratio]) => label + ' contrast ' + ratio.toFixed(2) + ':1').join(' · ')}. Aim for 4.5:1 for normal text.

@@ -1,7 +1,7 @@
 'use client';
 
 import { mediaLibrary } from '../../lib/editorial.js';
-import { BlockEditor, BrandColors, SectionColorControls, MediaSelect, FocalPoint, SEOEditor, HistoryEditor, AnalyticsEditor } from './editor-extras.jsx';
+import { BlockEditor, BrandColors, NavigationColors, SectionColorControls, MediaSelect, FocalPoint, SEOEditor, HistoryEditor, AnalyticsEditor } from './editor-extras.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import LivePreview from './live-preview.jsx';
 import { blankEvent, categories, completeEvent } from '../../lib/program.js';
@@ -26,7 +26,7 @@ const pageLabels={
 const labelFor=path=>pageLabels[path.startsWith('/en/')?path.slice(3):path]?.[path.startsWith('/en/')?1:0]??path;
 const workspaces=[
   {id:'pages',name:'Pages',tabs:{content:'Content',blocks:'Sections',seo:'SEO'}},
-  {id:'design',name:'Design',tabs:{sections:'Section colors',palette:'Brand colors',fonts:'Typography'}},
+  {id:'design',name:'Design',tabs:{sections:'Section colors',navigation:'Navigation colors',palette:'Brand colors',fonts:'Typography'}},
   {id:'festival',name:'Festival',tabs:{dates:'Festival dates',program:'Programme'}},
   {id:'media',name:'Media',tabs:{images:'Images'}},
   {id:'settings',name:'Settings',tabs:{history:'Publishing history',analytics:'Analytics'}},
@@ -269,12 +269,14 @@ export default function Editor() {
           {tab === 'sections' && <div className="editor-settings">
             {(state.sections[path] ?? []).map(({ id, name, shared }) =>
               <fieldset className={"editor-font-card editor-section-card"+(id===selectedSection?" is-selected":"")} id={"section-setting-"+id} key={id}>
-                <legend>{name}{shared && <small> · Sitewide</small>}</legend>
+                <legend>{name}<small> · {shared ? 'Sitewide' : 'DA + EN'}</small></legend>
                 <SectionColorControls colors={colors} background={draft.sectionBackgrounds?.[id]}
                   appearance={draft.sectionAppearance?.[id]} onChange={(role, value) => updateSectionColor(id, role, value)}/>
               </fieldset>
             )}
           </div>}
+          {tab === 'navigation' && <NavigationColors colors={colors} appearance={draft.navigationColors}
+            onChange={(role, value) => updateAppearance('navigationColors', role, value)}/>}
           {tab === 'palette' && <BrandColors colors={colors} addColor={addBrandColor}/>}
           {tab === 'fonts' && <div className="editor-settings">
             {Object.entries(state.fontRoles).map(([id, role]) => {

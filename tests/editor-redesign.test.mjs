@@ -37,3 +37,11 @@ test('font decisions use local stylesheets and contrast uses the saved palette',
  assert.ok(paletteContrast('#fff642','#222453') > 4.5);
  assert.equal(paletteContrast('', '#222453'),null);
 });
+
+test('Danish and English pages use matching section design keys', () => {
+ for (const [route, page] of Object.entries(pages)) {
+   if (route.startsWith('/en/')) continue;
+   assert.deepEqual(pages['/en' + route].sections.map(section => section.id),
+     page.sections.map(section => section.id), route);
+ }
+});

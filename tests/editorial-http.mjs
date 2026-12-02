@@ -47,7 +47,7 @@ const route='/en/',block={...newBlock('split'),heading:'TEST BLOCK',color:custom
 const dates=initial.draft.festivalDates??initial.defaultDates;
 const eventId='00000000-0000-0000-0000-000000000000';
 const event={day:dates.start,start:'19:00',end:'21:00',category:'music',titleDa:'Test dansk',titleEn:'Test event',venue:'Example venue',address:'Blågårds Plads 2, København N',descriptionDa:'Dansk test',descriptionEn:'English test',link:''};
-const draft={...initial.draft,customColors:[customColor],sectionAppearance:{'/et_pb_section_2':appearance},sectionBackgrounds:{...initial.draft.sectionBackgrounds,'/et_pb_section_0':'#f43372','/et_pb_section_2':customColor},mediaLibrary:{...initial.draft.mediaLibrary,[asset.url]:'Test image'},mediaDimensions:{...initial.draft.mediaDimensions,[asset.url]:{width:asset.width,height:asset.height}},blocks:{[route]:[block]},seo:{[route]:{title:'TEST SEO',description:'TEST META',image:asset.url}},programEvents:{[eventId]:event}};
+const draft={...initial.draft,navigationColors:{menuIcon:customColor,languageBackground:'#fff642',languageActiveBackground:'#47c2c3',languageText:'#222453'},customColors:[customColor],sectionAppearance:{'/et_pb_section_2':appearance},sectionBackgrounds:{...initial.draft.sectionBackgrounds,'/et_pb_section_0':'#f43372','/et_pb_section_2':customColor},mediaLibrary:{...initial.draft.mediaLibrary,[asset.url]:'Test image'},mediaDimensions:{...initial.draft.mediaDimensions,[asset.url]:{width:asset.width,height:asset.height}},blocks:{[route]:[block]},seo:{[route]:{title:'TEST SEO',description:'TEST META',image:asset.url}},programEvents:{[eventId]:event}};
 const [invalid]=await req('/api/editor',{action:'save',revision:initial.revision,draft:{...draft,blocks:{[route]:[{...block,href:'javascript:alert(1)'}]}}});assert.equal(invalid.status,400);
 const [invalidColor]=await req('/api/editor',{action:'save',revision:initial.revision,draft:{...draft,sectionAppearance:{'/et_pb_section_2':{buttonText:'red'}}}});assert.equal(invalidColor.status,400);
 const [unregistered] = await req('/api/editor',{action:'save',revision:initial.revision,draft:{...draft,customColors:[]}});
@@ -84,6 +84,13 @@ for(const path of initial.pages){
  assert.equal($('.fn-desktop-nav').length,0,path);
  assert.equal($('.fn-header-floating .fn-menu-toggle').length,1,path);
  assert.equal($('.fn-header-floating .fn-menu-surface').length,1,path);
+ const navStyle = $('.fn-header-floating .fn-languages').attr('style');
+ assert.match(navStyle,/--fn-language-bg:#fff642/);
+ assert.match(navStyle,/--fn-language-active-bg:#47c2c3/);
+ assert.match(navStyle,/--fn-language-text:#222453/);
+ assert.match($('.fn-header-floating .fn-menu-toggle').attr('style'),/--fn-menu-override:#7b35c9/);
+ const activeLanguage = path.startsWith('/en/') ? 'en' : 'da';
+ assert.equal($('.fn-languages a[aria-current=page]').attr('lang'), activeLanguage, path);
  assert.equal($('.fn-header-floating .fn-languages a').length,2,path);
  assert.equal($('iframe').length,0,path);
  const prefix=path.startsWith('/en/')?'/en/':'/';
@@ -115,11 +122,8 @@ for(const path of initial.pages){
    assert.match(programStyle,/--fn-section-button-text:#222453/);
    assert.equal($('.fn-home-poster [data-fn-reveal]').length,0);
    assert.equal($('.fn-home-explore .fn-about').length,1);
-   assert.equal($('.fn-home-sponsors .fn-sponsor-slide').length,9);
-   assert.equal($('.fn-home-sponsors .fn-sponsor-slide img').length,1);
-   assert.equal($('.fn-sponsor-slide[data-active=true]').length,1);
-   assert.equal($('.fn-sponsor-dots button').length,9);
-   assert.equal($('.fn-sponsor-controls,.fn-sponsor-play').length,0);
+   assert.deepEqual($('.fn-home-sponsors img').map((_, img) => $(img).attr('alt')).get(), ['Blågårds Apotek']);
+   assert.equal($('.fn-home-sponsors button').length,0);
    assert.equal($('.fn-home-explore .fn-about a').length,0);
    assert.equal($('meta[name=theme-color]').attr('content'),'#f43372');
    assert.equal($('.fn-countdown [data-unit]').length,4);

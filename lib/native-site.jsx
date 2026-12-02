@@ -10,7 +10,6 @@ import {eventAt,eventRoute,eventSchema} from './seo.js';
 import Blocks from './native-blocks.jsx';
 import {focusStyle} from './editorial.js';
 import InnerPage from './native-inner.jsx';
-import SponsorSlideshow from './native-sponsors.jsx';
 import {posterArtwork} from './festival-artwork.js';
 
 const assets = '/festival-assets/wp-content/uploads/';
@@ -18,17 +17,6 @@ const photos = [
   assets + '2026/02/48-Timer-Festival-2025-Afslutning_-Sammen-Om-Noerrebroparken-Fotograf-Christina-Filo.jpg',
   assets + '2025/05/DB5A0599.jpg',
   assets + '2024/01/48TF-Drone-mov-image.jpg',
-];
-const sponsors = [
-  ['William Demant Fonden', '2024/05/William_Demant_Fonden_white.png'],
-  ['Spar Nord Fonden', '2024/05/SPARNORD.png'],
-  ['Nordea-fonden', '2024/05/NORDEA.png'],
-  ['Nørrebrohallen', '2021/02/Untitled-7.png'],
-  ['Blågården', '2021/02/Blaagaarden.png'],
-  ['Københavns Kommune', '2021/02/Koebenhavns_Kommune_nyt_logo-983x1024-1.png'],
-  ['Nørrebro Lokaludvalg', '2021/01/Untitled-7.png'],
-  ['Union', '2021/01/Untitled-5.png'],
-  ['Områdefornyelsen ved Skjolds Plads', '2024/05/OMF.png'],
 ];
 function Picture({ src, alt, sizes, eager = false, className, mobile, focus }) {
   const widths = eager ? [384, 640, 828, 1080, 1440, 1920] : [384, 640, 828, 1080, 1440];
@@ -99,7 +87,8 @@ function Home({ lang, document }) {
     <section className="fn-section fn-sponsors fn-home-sponsors" data-fn-section="/et_pb_section_4" style={sectionStyle(document,'/et_pb_section_4','var(--fn-teal)')}>
       <div className="fn-wrap">
         <h2 className="fn-display" data-fn-reveal="heading">{text('sponsors.heading')}</h2>
-        <SponsorSlideshow lang={lang} slides={sponsors.map(([name,src])=>{const original=image(document,assets+src);return {name,original,src:optimized(original,640)};})}/>
+        <img className="fn-sponsor-logo" data-fn-reveal="media" src="/festival-media/sponsors/blaagaards-apotek.png"
+          alt="Blågårds Apotek" width="1300" height="768" loading="lazy" decoding="async"/>
       </div>
     </section>
     <Countdown lang={lang} document={document}/>
