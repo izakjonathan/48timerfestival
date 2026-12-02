@@ -4,9 +4,12 @@ import {motionDestination,normalizePath,festivalRoute,PAGE_MOTION,bootScript,LAN
 const origin='https://festival.example';
 const paths=['/','/en/','/program/','/en/program/','/galleri/','/en/galleri/'];
 
-test('same-language routes use Next navigation; other language uses a document reload',()=>{
-  assert.deepEqual(motionDestination('/program/',origin+'/',paths),{href:origin+'/program/',path:'/program/',relative:'/program/',fullReload:false});
-  assert.equal(motionDestination('/en/program/',origin+'/program/',paths).fullReload,true);
+test('the page curtain intercepts only same-language routes',()=>{
+  assert.deepEqual(motionDestination('/program/',origin+'/',paths),{path:'/program/',relative:'/program/'});
+  assert.equal(motionDestination('/en/program/',origin+'/program/',paths),null);
+  assert.equal(motionDestination('/program/',origin+'/en/program/',paths),null);
+  assert.equal(motionDestination('/en/',origin+'/',paths),null);
+  assert.equal(motionDestination('/',origin+'/en',paths),null);
   assert.equal(motionDestination('/galleri/?year=2027#photos',origin+'/',paths).relative,'/galleri/?year=2027#photos');
   assert.equal(motionDestination('/program',origin+'/program/',paths),null);
   assert.equal(motionDestination('#main-content',origin+'/',paths),null);
@@ -27,13 +30,13 @@ test('landing entrance has no initial curtain and bounded timing',()=>{
 
 test('landing waits for actual poster, starts once, reveals without a curtain and cleans up',async()=>{
  const {runInNewContext}=await import('node:vm');
- const make=(path='/',reduce=false)=>{
+ const make=(path='/',reduce=false,referrer='')=>{
    const html={dataset:{}},doc=new EventTarget(),win=new EventTarget(),reduced=new EventTarget();
    const poster={complete:false,naturalWidth:0,matches:selector=>selector==='.fn-home-poster img'};
-   doc.documentElement=html;doc.querySelector=selector=>selector==='.fn-home-poster img'?poster:null;
+   doc.referrer=referrer;doc.documentElement=html;doc.querySelector=selector=>selector==='.fn-home-poster img'?poster:null;
    win.scrollY=0;reduced.matches=reduce;
    let id=0;const timers=new Map();
-   runInNewContext(bootScript,{document:doc,window:win,location:{pathname:path},matchMedia:()=>reduced,setTimeout:(fn,time)=>{timers.set(++id,{fn,time});return id;},clearTimeout:id=>timers.delete(id)});
+   runInNewContext(bootScript,{document:doc,window:win,location:{pathname:path,origin},URL,matchMedia:()=>reduced,setTimeout:(fn,time)=>{timers.set(++id,{fn,time});return id;},clearTimeout:id=>timers.delete(id)});
    const firePoster=()=>{const event=new Event('load');Object.defineProperty(event,'target',{value:poster});doc.dispatchEvent(event);};
    return {html,doc,win,reduced,poster,timers,firePoster};
  };
@@ -54,6 +57,10 @@ test('landing waits for actual poster, starts once, reveals without a curtain an
  const restored=make();const pageShow=new Event('pageshow');Object.defineProperty(pageShow,'persisted',{value:true});restored.win.dispatchEvent(pageShow);assert.equal(restored.html.dataset.fnLandingIntro,undefined);
  assert.equal(make('/en/program/').html.dataset.fnLandingIntro,undefined);
  assert.equal(make('/',true).html.dataset.fnLandingIntro,undefined);
+ assert.equal(make('/en/',false,origin+'/').html.dataset.fnLandingIntro,undefined);
+ assert.equal(make('/',false,origin+'/en').html.dataset.fnLandingIntro,undefined);
+ assert.equal(make('/en/',false,origin+'/en/galleri/').html.dataset.fnLandingIntro,'waiting');
+ assert.equal(make('/en/',false,'https://outside.example/').html.dataset.fnLandingIntro,'waiting');
 });
 
 test('route curtain waits for cover then committed destination, restores interaction on exit',async()=>{
@@ -66,7 +73,7 @@ test('route curtain waits for cover then committed destination, restores interac
   const location={href:origin+'/',pathname:'/'},ac=new AbortController();let covered=false,pushed=false;
   Object.assign(globalThis,{window:win,document:doc,location,matchMedia:()=>reduced,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout});
   win.addEventListener('festival:page-covered',()=>covered=true);
-  const dispose=mountPageMotion({screen,paths,push:href=>{assert.equal(covered,true);pushed=true;location.pathname=href;location.href=origin+href;root.dataset.fnRoute=href;},assign:()=>{},signal:ac.signal});
+  const dispose=mountPageMotion({screen,paths,push:href=>{assert.equal(covered,true);pushed=true;location.pathname=href;location.href=origin+href;root.dataset.fnRoute=href;},signal:ac.signal});
   try{
     const anchor={href:origin+'/program/',target:'',closest:()=>root,hasAttribute:()=>false};
     const click=new Event('click',{cancelable:true});
