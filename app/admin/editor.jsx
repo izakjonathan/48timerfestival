@@ -267,11 +267,11 @@ export default function Editor() {
             </details>)}
           </div>}
           {tab === 'sections' && <div className="editor-settings">
-            {(state.sections[path] ?? []).map(({ id, name, shared }) =>
+            {(state.sections[path] ?? []).map(({ id, name, shared, detailRoles }) =>
               <fieldset className={"editor-font-card editor-section-card"+(id===selectedSection?" is-selected":"")} id={"section-setting-"+id} key={id}>
                 <legend>{name}<small> · {shared ? 'Sitewide' : 'DA + EN'}</small></legend>
                 <SectionColorControls colors={colors} background={draft.sectionBackgrounds?.[id]}
-                  appearance={draft.sectionAppearance?.[id]} onChange={(role, value) => updateSectionColor(id, role, value)}/>
+                  appearance={draft.sectionAppearance?.[id]} detailRoles={detailRoles} onChange={(role, value) => updateSectionColor(id, role, value)}/>
               </fieldset>
             )}
           </div>}

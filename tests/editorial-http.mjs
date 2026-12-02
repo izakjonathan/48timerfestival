@@ -47,7 +47,12 @@ const route='/en/',block={...newBlock('split'),heading:'TEST BLOCK',color:custom
 const dates=initial.draft.festivalDates??initial.defaultDates;
 const eventId='00000000-0000-0000-0000-000000000000';
 const event={day:dates.start,start:'19:00',end:'21:00',category:'music',titleDa:'Test dansk',titleEn:'Test event',venue:'Example venue',address:'Blågårds Plads 2, København N',descriptionDa:'Dansk test',descriptionEn:'English test',link:''};
-const draft={...initial.draft,navigationColors:{menuIcon:customColor,languageBackground:'#fff642',languageActiveBackground:'#47c2c3',languageText:'#222453'},customColors:[customColor],sectionAppearance:{'/et_pb_section_2':appearance},sectionBackgrounds:{...initial.draft.sectionBackgrounds,'/et_pb_section_0':'#f43372','/et_pb_section_2':customColor},mediaLibrary:{...initial.draft.mediaLibrary,[asset.url]:'Test image'},mediaDimensions:{...initial.draft.mediaDimensions,[asset.url]:{width:asset.width,height:asset.height}},blocks:{[route]:[block]},seo:{[route]:{title:'TEST SEO',description:'TEST META',image:asset.url}},programEvents:{[eventId]:event}};
+const formColors = {formPanel:'#f43372',formField:customColor,formFieldText:'#fff642',formBorder:'#222453',formAccent:'#47c2c3'};
+const draft={...initial.draft,navigationColors:{menuIcon:customColor,languageBackground:'#fff642',languageActiveBackground:'#47c2c3',languageText:'#222453'},customColors:[customColor],sectionAppearance:{'/et_pb_section_2':appearance,
+  '/et_pb_section_4':{sponsorLogo:customColor},
+  '/pressekit/et_pb_section_1':{pressTile:customColor},
+  '/bliv-aktoer/et_pb_section_1':formColors,
+  '/bliv-frivillig/teknikservice/et_pb_section_2':formColors},sectionBackgrounds:{...initial.draft.sectionBackgrounds,'/et_pb_section_0':'#f43372','/et_pb_section_2':customColor},mediaLibrary:{...initial.draft.mediaLibrary,[asset.url]:'Test image'},mediaDimensions:{...initial.draft.mediaDimensions,[asset.url]:{width:asset.width,height:asset.height}},blocks:{[route]:[block]},seo:{[route]:{title:'TEST SEO',description:'TEST META',image:asset.url}},programEvents:{[eventId]:event}};
 const [invalid]=await req('/api/editor',{action:'save',revision:initial.revision,draft:{...draft,blocks:{[route]:[{...block,href:'javascript:alert(1)'}]}}});assert.equal(invalid.status,400);
 const [invalidColor]=await req('/api/editor',{action:'save',revision:initial.revision,draft:{...draft,sectionAppearance:{'/et_pb_section_2':{buttonText:'red'}}}});assert.equal(invalidColor.status,400);
 const [unregistered] = await req('/api/editor',{action:'save',revision:initial.revision,draft:{...draft,customColors:[]}});
@@ -124,6 +129,7 @@ for(const path of initial.pages){
    assert.equal($('.fn-home-explore .fn-about').length,1);
    assert.deepEqual($('.fn-home-sponsors img').map((_, img) => $(img).attr('alt')).get(), ['Blågårds Apotek']);
    assert.equal($('.fn-home-sponsors button').length,0);
+   assert.equal($('#fn-sponsor-tint').children().first().attr('flood-color'),customColor);
    assert.equal($('.fn-home-explore .fn-about a').length,0);
    assert.equal($('meta[name=theme-color]').attr('content'),'#f43372');
    assert.equal($('.fn-countdown [data-unit]').length,4);
@@ -145,6 +151,18 @@ for(const path of initial.pages){
      'Union, Nørre Allé 7, 2200 København N',
      'Osramhuset, Valhalsgade 4, 2200 København N',
    ]);
+ }
+ if(path.endsWith('/pressekit/')) {
+   assert.equal($('.fn-press-image').length,3);
+   assert.match($('[data-fn-section="/pressekit/et_pb_section_1"]').attr('style'),/--fn-press-tile:#7b35c9/);
+ }
+ if(path.endsWith('/bliv-aktoer/')||path.endsWith('/teknikservice/')) {
+   const style = $('.fn-form').closest('[data-fn-section]').attr('style');
+   assert.match(style,/--fn-form-panel:#f43372/);
+   assert.match(style,/--fn-form-field:#7b35c9/);
+   assert.match(style,/--fn-form-field-text:#fff642/);
+   assert.match(style,/--fn-form-border:#222453/);
+   assert.match(style,/--fn-form-accent:#47c2c3/);
  }
  if(path.endsWith('/bliv-aktoer/')){
    const form=$('.festival-registration');

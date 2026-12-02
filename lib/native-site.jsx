@@ -48,6 +48,7 @@ function Home({ lang, document }) {
   const events = publishedEvents(document.programEvents);
   const {desktop:mainPoster,mobile:phonePoster}=posterArtwork(document);
   const ratio=src=>{const size=document.mediaDimensions?.[src];return size?size.width+" / "+size.height:"1054 / 1492";};
+  const sponsorLogoColor=document.sectionAppearance?.['/et_pb_section_4']?.sponsorLogo;
   const exploreBackground=sectionStyle(document,'/et_pb_section_3','var(--fn-teal)');
   return <>
     <section className="fn-hero fn-home-poster" data-fn-section="/et_pb_section_0" style={{...sectionStyle(document,'/et_pb_section_0','var(--fn-coral)'),"--poster-aspect":ratio(mainPoster),"--poster-mobile-aspect":ratio(phonePoster)}}>
@@ -87,7 +88,13 @@ function Home({ lang, document }) {
     <section className="fn-section fn-sponsors fn-home-sponsors" data-fn-section="/et_pb_section_4" style={sectionStyle(document,'/et_pb_section_4','var(--fn-teal)')}>
       <div className="fn-wrap">
         <h2 className="fn-display" data-fn-reveal="heading">{text('sponsors.heading')}</h2>
-        <img className="fn-sponsor-logo" data-fn-reveal="media" src="/festival-media/sponsors/blaagaards-apotek.png"
+        {sponsorLogoColor && <svg width="0" height="0" aria-hidden="true" style={{position:'absolute'}}>
+          <filter id="fn-sponsor-tint" colorInterpolationFilters="sRGB">
+            <feFlood floodColor={sponsorLogoColor} result="tint"/>
+            <feComposite in="tint" in2="SourceGraphic" operator="in"/>
+          </filter>
+        </svg>}
+        <img style={sponsorLogoColor ? {filter:'url(#fn-sponsor-tint)'} : undefined} className="fn-sponsor-logo" data-fn-reveal="media" src="/festival-media/sponsors/blaagaards-apotek.png"
           alt="Blågårds Apotek" width="1300" height="768" loading="lazy" decoding="async"/>
       </div>
     </section>

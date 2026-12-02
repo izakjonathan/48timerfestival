@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-import {navigationColorRoles, paletteContrast, sectionColorRoles} from '../../lib/design.js';
+import {navigationColorRoles, paletteContrast, sectionColorRoles, sectionDetailColors} from '../../lib/design.js';
 import {blockTypes,newBlock} from '../../lib/editorial.js';
 
 export function BrandColors({ colors, addColor }) {
@@ -49,13 +49,14 @@ export function NavigationColors({ colors, appearance, onChange }) {
  </div>;
 }
 
-export function SectionColorControls({ colors, background, defaultBackground = true, appearance, onChange }) {
+export function SectionColorControls({ colors, background, defaultBackground = true, appearance, detailRoles = [], onChange }) {
  const warnings = [
    ['Content', paletteContrast(background, appearance?.content ?? '#222453')],
    ['Button', paletteContrast(appearance?.buttonBackground, appearance?.buttonText ?? '#222453')],
+   ['Form field', detailRoles.includes('formField') ? paletteContrast(appearance?.formField ?? '#fff642', appearance?.formFieldText ?? '#222453') : null],
  ].filter(([, ratio]) => ratio !== null && ratio < 4.5);
  return <div className="editor-section-colors">
-   {[['background', 'Background color'], ...Object.entries(sectionColorRoles)].map(([role, label]) => {
+   {[['background', 'Background color'], ...Object.entries(sectionColorRoles), ...detailRoles.map(role => [role, sectionDetailColors[role].label])].map(([role, label]) => {
      const value = role === 'background' ? background : appearance?.[role];
      return <ColorChoice key={role} colors={colors} label={label} value={value}
        defaultLabel={role !== 'background' || defaultBackground ? 'Use site default' : null}
