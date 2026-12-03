@@ -8,8 +8,8 @@
   "background_color": "#ff533d",
   "icons": [
     {
-      "src": "/festival-media/press/48-Logo-Sort-Emblem.png",
-      "sizes": "300x300",
+      "src": "/favicon.png",
+      "sizes": "192x192",
       "type": "image/png"
     }
   ]
