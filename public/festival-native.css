@@ -474,11 +474,12 @@ html:has(.fn-native) { background: var(--fn-coral); scrollbar-gutter:stable; }
 .fn-home-explore .fn-about {
   grid-template-columns: 1fr;
   gap: 0;
+  text-align: center;
   margin-top: clamp(32px, 4vw, 56px);
   padding-top: 0;
   border-top: 0;
 }
-.fn-home-explore .fn-about p { max-width: var(--fn-text-measure); }
+.fn-home-explore .fn-about p { max-width: var(--fn-text-measure); margin-inline: auto; }
 .fn-home-explore .fn-about p + p { margin-top: 0; }
 
 /* Single festival sponsor. */
