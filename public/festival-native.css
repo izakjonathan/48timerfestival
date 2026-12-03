@@ -34,7 +34,20 @@
   --fn-reveal-time: 480ms;
 }
 html:has(.fn-native) { background: var(--fn-coral); scrollbar-gutter:stable; }
-.fn-native { margin: 0; background: var(--fn-coral); }
+.fn-native {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  background: var(--fn-coral);
+}
+.fn-native > .fn-main {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+.fn-native > .fn-main > section:last-of-type { flex-grow: 1; }
 .fn-native *, .fn-header *, .fn-footer * { box-sizing: border-box; }
 .fn-native, .fn-header, .fn-footer {
   color: var(--fn-ink); font-family: var(--fn-body); font-size: max(1rem, calc(var(--fn-type-body) * var(--festival-size-body,1)));
