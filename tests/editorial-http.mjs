@@ -22,12 +22,24 @@ if (process.env.FESTIVAL_EDITOR_PASSWORD) {
 }
 const homeRoutes = ['/', '/en/'];
 const homeThemes = {};
+const canonicalOrigin = new URL(process.env.FESTIVAL_SITE_URL || 'https://www.48timerfestival.dk').origin;
 for (const path of homeRoutes) {
   const [, html] = await req(path);
   const $ = load(html);
   homeThemes[path] = $('meta[name=theme-color]').attr('content');
   assert.equal($('link[href^="/festival-fonts/"]').length > 0, true);
   assert.equal($('link[href*="fonts.googleapis.com"]').length, 0);
+  assert.equal(new URL($('link[rel=canonical]').attr('href')).origin, canonicalOrigin);
+  assert.match($('title').text(), /48TIMER Festival \d{4}/);
+  const website = JSON.parse($('script[type="application/ld+json"]').text());
+  assert.equal(website['@type'], 'WebSite');
+  assert.equal(website.url, canonicalOrigin + '/');
+}
+for (const path of ['/en', '/program', '/en/program']) {
+  const response = await fetch(base + path + '?from=search', { redirect: 'manual' });
+  assert.equal(response.status, 308, path);
+  const destination = new URL(response.headers.get('location'), base);
+  assert.equal(destination.pathname + destination.search, path + '/?from=search');
 }
 const fontStyles = await fetch(base + '/festival-fonts/fjalla-one/index.css');
 assert.equal(fontStyles.status, 200);
@@ -60,7 +72,7 @@ const appearance={content:'#fff642',buttonBackground:customColor,buttonText:'#22
 const route='/en/',block={...newBlock('split'),heading:'TEST BLOCK',color:customColor,appearance,button:'Test link',href:'/en/program/',body:'TEST DESCRIPTION',position:'bottom',image:asset.url,alt:'Test image',focus:{x:10,y:70}};
 const dates=initial.draft.festivalDates??initial.defaultDates;
 const eventId='00000000-0000-0000-0000-000000000000';
-const event={day:dates.start,start:'19:00',end:'21:00',category:'music',titleDa:'Test dansk',titleEn:'Test event',venue:'Example venue',address:'Blågårds Plads 2, København N',descriptionDa:'Dansk test',descriptionEn:'English test',link:''};
+const event={day:dates.start,start:'19:00',end:'21:00',category:'music',titleDa:'Test dansk',titleEn:'Test event',venue:'Example venue',address:'Blågårds Plads 2, 2200 København N',descriptionDa:'Dansk test',descriptionEn:'English test',link:''};
 const formColors = {formPanel:'#f43372',formField:customColor,formFieldText:'#fff642',formBorder:'#222453',formAccent:'#47c2c3'};
 const draft={...initial.draft,navigationColors:{menuIcon:customColor,languageBackground:'#fff642',languageActiveBackground:'#47c2c3',languageText:'#222453'},customColors:[customColor],sectionAppearance:{'/et_pb_section_2':appearance,
   '/et_pb_section_4':{sponsorLogo:customColor},
@@ -88,8 +100,11 @@ for(const path of initial.pages){
  const [r,html]=await req(path);assert.equal(r.status,200,path);const $=load(html);
  assert.equal($('.fn-native').length,1,path);assert.equal($('main').length,1,path);assert.ok($('main h1').length>=1,path);assert.equal($('img:not([alt])').length,0,path);assert.ok($('.fn-skip').length===1,path);assert.ok($('meta[name=description]').attr('content'),path);
  assert.equal(new URL($('link[rel=canonical]').attr('href')).pathname,path,path);
- assert.equal($('link[rel=alternate][hreflang=da-DK]').length,1,path);
- assert.equal($('link[rel=alternate][hreflang=en-GB]').length,1,path);
+ const danishPath = path.startsWith('/en/') ? path.slice(3) : path;
+ for (const [language, alternate] of Object.entries({'da-DK':danishPath,en:'/en'+danishPath,'x-default':danishPath})) {
+   const href=$(`link[rel=alternate][hreflang="${language}"]`).attr('href');
+   assert.equal(new URL(href).href,canonicalOrigin+alternate,path);
+ }
  assert.ok($('meta[property="og:image"]').attr('content'),path);
  assert.equal($('meta[name=theme-color]').length,1,path);
  assert.equal($('.fn-header-floating').length,1,path);
@@ -202,8 +217,13 @@ for(const path of initial.pages){
 }
 const eventPath='/en/program/event/'+eventId+'/';
 const [ep,html]=await req(eventPath);assert.equal(ep.status,200);const $=load(html);
-const schema=JSON.parse($('script[type="application/ld+json"]').text());assert.equal(schema['@type'],'Event');assert.equal(schema.name,'Test event');assert.equal(schema.location.address.name,event.address);assert.match(schema.startDate,/T19:00:00\+02:00$/);
-const [sitemap,xml]=await req('/sitemap.xml');assert.equal(sitemap.status,200);assert(xml.includes(eventPath)&&xml.includes('hreflang="da-DK"'));
+const schema=JSON.parse($('script[type="application/ld+json"]').text());assert.equal(schema['@type'],'Event');assert.equal(schema.name,'Test event');assert.match(schema.startDate,/T19:00:00\+02:00$/);
+assert.deepEqual(schema.location.address,{'@type':'PostalAddress',streetAddress:'Blågårds Plads 2',addressCountry:'DK',addressLocality:'København N',postalCode:'2200'});
+const eventImage=new URL(schema.image[0]);
+assert.equal(eventImage.searchParams.get('path'),eventPath);
+const eventImageResponse=await fetch(base+eventImage.pathname+eventImage.search);
+assert.equal(eventImageResponse.headers.get('content-type'),'image/png');
+const [sitemap,xml]=await req('/sitemap.xml');assert.equal(sitemap.status,200);assert(xml.includes(canonicalOrigin+eventPath)&&xml.includes('hreflang="da-DK"')&&xml.includes('hreflang="en"')&&xml.includes('hreflang="x-default"'));
 const image=await fetch(base+'/social-image?path=%2Fen%2F');assert.equal(image.status,200);assert.equal(image.headers.get('content-type'),'image/png');assert((await image.arrayBuffer()).byteLength>5000);
 for (const [path, status, origin, type] of [
   ['/api/editor', 403, 'null', 'application/json'],
