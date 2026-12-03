@@ -19,9 +19,12 @@ function menuContrast(a,b){
   const x=luminance(a),y=luminance(b);
   return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
 }
-export function menuInkFor(background,ink='#222453',yellow='#fff642',pink='#f43372'){
+export function menuInkFor(background,{ink,yellow,pink,coral,override}){
   const bg=menuRgb(background);
-  if(!bg)return ink;
+  if(!bg)return override||ink;
+  if(bg.join()===menuRgb(ink)?.join())return coral;
+  if(bg.join()===menuRgb(coral)?.join())return ink;
+  if(override)return override;
   const candidates=[ink,yellow,pink].map(color=>({color,rgb:menuRgb(color)})).filter(c=>c.rgb).map(c=>({...c,contrast:menuContrast(bg,c.rgb)}));
   // Pink is the festival's contrast accent on pale/yellow surfaces. On other
   // surfaces prefer the most legible of the brand colours, including dark blue.
@@ -54,9 +57,13 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
   const screen=document.querySelector('[data-fn-transition-screen]');
   const ticker=document.querySelector('.fn-ticker');
   const menuTheme=header?getComputedStyle(header):null;
-  const ink=menuTheme?.getPropertyValue('--fn-ink').trim()||'#222453';
-  const yellow=menuTheme?.getPropertyValue('--fn-yellow').trim()||'#fff642';
-  const pink=menuTheme?.getPropertyValue('--fn-menu-accent').trim()||'#f43372';
+  const menuColors={
+    ink:menuTheme?.getPropertyValue('--fn-ink').trim()||'#222453',
+    yellow:menuTheme?.getPropertyValue('--fn-yellow').trim()||'#fff642',
+    pink:menuTheme?.getPropertyValue('--fn-menu-accent').trim()||'#f43372',
+    coral:menuTheme?.getPropertyValue('--fn-coral').trim()||'#ff533d',
+    override:toggle?.style.getPropertyValue('--fn-menu-override').trim(),
+  };
   const colorCache=new Map();
   function surfaceColor(node){
     if(!node)return '';
@@ -79,10 +86,10 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
       if(rect.top<=1&&rect.bottom>1)surface=section;
       if(rect.top<=y&&rect.bottom>y&&rect.left<=x&&rect.right>x)menuSurface=section;
     }
-    const menuColor=surfaceColor(menuPlane)||yellow;
+    const menuColor=surfaceColor(menuPlane)||menuColors.yellow;
     if(toggle){
       const bg=menuOpen?menuColor:surfaceColor(menuSurface);
-      const nextInk=menuInkFor(bg,ink,yellow,pink);
+      const nextInk=menuInkFor(bg,menuColors);
       if(nextInk!==lastMenuInk){toggle.style.setProperty('--fn-menu-ink',nextInk);lastMenuInk=nextInk;}
     }
     if(preview)return;

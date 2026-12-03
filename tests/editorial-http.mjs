@@ -174,7 +174,7 @@ for(const path of initial.pages){
  }
  if(path.endsWith('/pressekit/')) {
    assert.equal($('.fn-press-image').length,3);
-   assert.match($('[data-fn-section="/pressekit/et_pb_section_1"]').attr('style'),/--fn-press-tile:#7b35c9/);
+   assert.doesNotMatch($('[data-fn-section="/pressekit/et_pb_section_1"]').attr('style'),/--fn-press-tile:/);
  }
  if(path.endsWith('/bliv-aktoer/')||path.endsWith('/teknikservice/')) {
    const style = $('.fn-form').closest('[data-fn-section]').attr('style');
