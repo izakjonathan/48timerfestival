@@ -33,6 +33,22 @@ export function menuInkFor(background,{ink,yellow,pink,coral,override}){
   return candidates.sort((a,b)=>b.contrast-a.contrast)[0]?.color??ink;
 }
 
+function imageCoversPoint(main,x,y){
+  const image=document.elementsFromPoint(x,y).find(node=>main?.contains(node));
+  if(!(image instanceof HTMLImageElement)||!image.naturalWidth)return false;
+  const {objectFit,objectPosition}=getComputedStyle(image);
+  if(objectFit!=='contain')return true;
+
+  // The homepage poster can leave part of its image box filled by the section colour.
+  const {left,top,width,height}=image.getBoundingClientRect();
+  const scale=Math.min(width/image.naturalWidth,height/image.naturalHeight);
+  const visibleWidth=image.naturalWidth*scale,visibleHeight=image.naturalHeight*scale;
+  const [horizontal,vertical]=objectPosition.split(' ').map(value=>value.endsWith('%')?parseFloat(value)/100:.5);
+  const startX=left+(width-visibleWidth)*(horizontal??.5);
+  const startY=top+(height-visibleHeight)*(vertical??.5);
+  return x>=startX&&x<startX+visibleWidth&&y>=startY&&y<startY+visibleHeight;
+}
+
 export default function PublicInteractions({route,preview=false,previewVersion=0}) {
   useEffect(()=>{
   const controller=new AbortController();
@@ -48,6 +64,7 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
 
   const header = document.querySelector('[data-fn-header]');
   const toggle=header?.querySelector('.fn-menu-toggle');
+  const main=document.querySelector('.fn-main');
   let themeFrame=0;
   let lastMenuInk='',lastThemeColor='';
   const previousRootColor=document.documentElement.style.backgroundColor;
@@ -89,7 +106,7 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
     const menuColor=surfaceColor(menuPlane)||menuColors.yellow;
     if(toggle){
       const bg=menuOpen?menuColor:surfaceColor(menuSurface);
-      const nextInk=menuInkFor(bg,menuColors);
+      const nextInk=!menuOpen&&imageCoversPoint(main,x,y)?menuColors.coral:menuInkFor(bg,menuColors);
       if(nextInk!==lastMenuInk){toggle.style.setProperty('--fn-menu-ink',nextInk);lastMenuInk=nextInk;}
     }
     if(preview)return;
@@ -107,11 +124,12 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
   addEventListener('resize',()=>{colorCache.clear();scheduleBrowserColor();},{passive:true,signal});
   addEventListener('pageshow',scheduleBrowserColor,{signal});
   addEventListener('load',scheduleBrowserColor,{signal});
+  main?.addEventListener('load',scheduleBrowserColor,{capture:true,signal});
   addEventListener('festival:motion-change',scheduleBrowserColor,{signal});
   document.addEventListener('visibilitychange',scheduleBrowserColor,{signal});
   scheduleBrowserColor();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const disposeMenu=mountMenu({header,main:document.querySelector('.fn-main'),footer:document.querySelector('.fn-footer'),reduced,signal,onChange:scheduleBrowserColor});
+  const disposeMenu=mountMenu({header,main,footer:document.querySelector('.fn-footer'),reduced,signal,onChange:scheduleBrowserColor});
   const disposeReveal=preview?()=>{}:mountScrollReveal(document.querySelector('.fn-native'),{reduced,signal});
 
   function fallback(image) {
