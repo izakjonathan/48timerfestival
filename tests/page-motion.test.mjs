@@ -70,16 +70,17 @@ test('route curtain waits for cover then committed destination, restores interac
   const html=new Mock(),screen=new Mock(),root=new Mock(),doc=new EventTarget(),win=new EventTarget(),reduced=new EventTarget();
   root.dataset.fnRoute='/';doc.documentElement=html;doc.querySelector=selector=>selector==='.fn-native'?root:null;
   win.innerHeight=800;reduced.matches=false;
-  const location={href:origin+'/',pathname:'/'},ac=new AbortController();let covered=false,pushed=false;
+  const location={href:origin+'/',pathname:'/'},ac=new AbortController();let covered=false,pushed=false,preparedHref;
   Object.assign(globalThis,{window:win,document:doc,location,matchMedia:()=>reduced,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout});
   win.addEventListener('festival:page-covered',()=>covered=true);
-  const dispose=mountPageMotion({screen,paths,push:href=>{assert.equal(covered,true);pushed=true;location.pathname=href;location.href=origin+href;root.dataset.fnRoute=href;},signal:ac.signal});
+  const dispose=mountPageMotion({screen,paths,prepare:href=>{assert.equal(covered,false);preparedHref=href;},push:href=>{assert.equal(covered,true);pushed=true;location.pathname=href;location.href=origin+href;root.dataset.fnRoute=href;},signal:ac.signal});
   try{
     const anchor={href:origin+'/program/',target:'',closest:()=>root,hasAttribute:()=>false};
     const click=new Event('click',{cancelable:true});
     Object.defineProperties(click,{button:{value:0},target:{value:{closest:()=>anchor}}});
     doc.dispatchEvent(click);
     assert.equal(click.defaultPrevented,true);assert.equal(screen.dataset.phase,'covering');assert.equal(root.inert,true);assert.equal(pushed,false);
+    assert.equal(preparedHref,'/program/');
     const end=new Event('transitionend');Object.defineProperty(end,'propertyName',{value:'transform'});
     screen.dispatchEvent(end);assert.equal(pushed,true);
     const deadline = Date.now() + 1000;

@@ -3,6 +3,7 @@ import PageMotion from './native-page-motion.jsx';
 import { bootScript } from './page-motion.js';
 import pages from './pages.js';
 import { publicDocument } from './public-page-cache.js';
+import { bannerImage, image } from './native-chrome.jsx';
 
 const publicPaths = Object.keys(pages);
 
@@ -12,6 +13,13 @@ export async function publicViewport() {
 
 export default async function PublicLayout({ children, lang }) {
   const document = await publicDocument();
+  const banners = {};
+  for (const [path, page] of Object.entries(pages)) {
+    const first = page.content[0];
+    if (first?.type === 'banner' && first.image) {
+      banners[path] = bannerImage(image(document, first.image));
+    }
+  }
   return <html lang={lang} suppressHydrationWarning>
     <head>
       <link rel="manifest" href="/festival.webmanifest"/>
@@ -21,7 +29,7 @@ export default async function PublicLayout({ children, lang }) {
       <script dangerouslySetInnerHTML={{ __html: bootScript }}/>
     </head>
     <body style={{ margin: 0 }}>
-      <PageMotion paths={publicPaths} red={document.colors?.['2b141e'] ?? '#ff533d'}/>
+      <PageMotion paths={publicPaths} banners={banners} red={document.colors?.['2b141e'] ?? '#ff533d'}/>
       {children}
     </body>
   </html>;

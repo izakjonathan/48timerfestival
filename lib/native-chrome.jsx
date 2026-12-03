@@ -26,6 +26,14 @@ export const optimized = (src, width, quality = 75) => {
   if (!/^\/(?:media|festival-media)\//.test(url)) return url;
   return '/_next/image?url=' + encodeURIComponent(url) + '&w=' + width + '&q=' + quality;
 };
+export function bannerImage(src) {
+  const widths = [384, 640, 828, 1080, 1200, 1440, 1920];
+  return {
+    src: optimized(src, 1200),
+    srcSet: widths.map(width => optimized(src, width) + ' ' + width + 'w').join(', '),
+    sizes: '100vw',
+  };
+}
 const navLinks = (lang,document) => [
   'nav.program','nav.about','nav.gallery','nav.participate','nav.contact','nav.volunteer',
 ].map(key=>({key,...copyLink(document,'shared.'+lang,key)}));

@@ -1,6 +1,6 @@
 import React from 'react';
 import pages from './pages.js';
-import { localized, routeFor, langFor, image, originalImage, optimized, sectionStyle, Button, SiteLink } from './native-chrome.jsx';
+import { localized, routeFor, langFor, image, originalImage, optimized, bannerImage, sectionStyle, Button, SiteLink } from './native-chrome.jsx';
 import {focusStyle} from './editorial.js';
 import Gallery from './native-gallery.jsx';
 import { imageKey } from './appearance.js';
@@ -46,9 +46,12 @@ function hasHeading(nodes) {
   return nodes.some(node=>typeof node==='object'&&(node.tag==='h1'||hasHeading(node.children??[])));
 }
 function Photo({src,alt='',banner=false,focus}) {
-  const sizes=banner?'100vw':'(max-width: 700px) 90vw, 40vw';
-  const widths=banner?[640,828,1080,1440,1920]:[384,640,828];
-  return <img src={optimized(src,banner?1440:640)} srcSet={widths.map(w=>optimized(src,w)+' '+w+'w').join(', ')} sizes={sizes}
+  const sources=banner?bannerImage(src):{
+    src:optimized(src,640),
+    srcSet:[384,640,828].map(width=>optimized(src,width)+' '+width+'w').join(', '),
+    sizes:'(max-width: 700px) 90vw, 40vw',
+  };
+  return <img {...sources}
     alt={alt} style={focusStyle(focus)} data-original={src} decoding="async" loading={banner?'eager':'lazy'} fetchPriority={banner?'high':'auto'}/>;
 }
 function Module({module,route,document,prefix,registrationEnabled,preview}) {
