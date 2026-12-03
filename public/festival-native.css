@@ -304,10 +304,12 @@ html:has(.fn-native) { background: var(--fn-coral); scrollbar-gutter:stable; }
 .fn-press-image img { width:100%; max-width:190px; height:150px; object-fit:contain; }
 .fn-location { display:grid; place-items:center; width:44px; height:44px; border:1px solid var(--fn-ink); border-radius:50%; }
 .fn-location svg { width:24px; height:24px; }
-.fn-form { display:grid; gap:18px; width:min(100%,760px); margin-inline:auto; padding:clamp(18px,4vw,40px); background:var(--fn-form-panel, var(--fn-teal)); border:1px solid var(--fn-form-border, var(--fn-ink)); }
+.fn-form { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; width:min(100%,760px); margin-inline:auto; padding:clamp(18px,4vw,40px); background:var(--fn-form-panel, var(--fn-teal)); border:1px solid var(--fn-form-border, var(--fn-ink)); }
 .fn-form.festival-registration { margin-inline:0; padding:var(--fn-registration-padding, 0); background:var(--fn-form-panel, transparent); border:0; gap:clamp(18px,2.4vw,28px); }
-.fn-form label { display:grid; gap:6px; }
+.fn-form label { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; }
 .fn-form :is(input:not([type=hidden]):not([type=checkbox]),textarea,select) { box-sizing:border-box; font:inherit; color:var(--fn-form-field-text, var(--fn-ink)); width:100%; min-width:0; min-height:46px; padding:10px 12px; background:var(--fn-form-field, var(--fn-yellow)); border:1px solid var(--fn-form-border, var(--fn-ink)); border-radius:0; }
+.festival-registration input:not([type=hidden],[type=checkbox]) { block-size:max(46px,calc(1lh + 22px)); }
+.festival-registration input[type=datetime-local] { -webkit-appearance:none; appearance:none; max-inline-size:100%; }
 .fn-form :is(input,textarea):focus-visible { outline:2px solid var(--fn-ink); }
 .fn-form textarea { resize:vertical; }
 .fn-form .fn-button { justify-self:start; cursor:pointer; }

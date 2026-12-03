@@ -65,6 +65,7 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
   const header = document.querySelector('[data-fn-header]');
   const toggle=header?.querySelector('.fn-menu-toggle');
   const main=document.querySelector('.fn-main');
+  const poster=main?.querySelector('.fn-home-poster');
   let themeFrame=0;
   let lastMenuInk='',lastThemeColor='';
   const previousRootColor=document.documentElement.style.backgroundColor;
@@ -106,7 +107,11 @@ export default function PublicInteractions({route,preview=false,previewVersion=0
     const menuColor=surfaceColor(menuPlane)||menuColors.yellow;
     if(toggle){
       const bg=menuOpen?menuColor:surfaceColor(menuSurface);
-      const nextInk=!menuOpen&&imageCoversPoint(main,x,y)?menuColors.coral:menuInkFor(bg,menuColors);
+      let nextInk=menuInkFor(bg,menuColors);
+      if(!menuOpen){
+        if(menuSurface===poster)nextInk=menuColors.ink;
+        else if(imageCoversPoint(main,x,y))nextInk=menuColors.coral;
+      }
       if(nextInk!==lastMenuInk){toggle.style.setProperty('--fn-menu-ink',nextInk);lastMenuInk=nextInk;}
     }
     if(preview)return;
