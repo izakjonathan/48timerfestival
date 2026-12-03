@@ -111,7 +111,7 @@ export function EventRegistration({lang,dates,sheetEnabled=false}) {
     if (!sheetEnabled) return;
     event.preventDefault();
     if (!validate(event.currentTarget)) return;
-    const accepted = await send(event.currentTarget, { language: lang, date });
+    const accepted = await send(event.currentTarget, { language: lang });
     if (accepted) setReceiptFailed(accepted.fields.emailReceipt === 'true' && !accepted.result.receiptSent);
   }
 
@@ -136,10 +136,10 @@ export function EventRegistration({lang,dates,sheetEnabled=false}) {
     {errorSummary}
     {fields.map(field)}
     <label data-fn-reveal>{localized(lang,'Dag og tid for arrangementet','Event date and time')} ({formatDates(dates,lang)})
-      <input {...fieldProps("eventDateTime")} name={sheetEnabled ? "eventDateTime" : undefined} type="datetime-local" value={date} onChange={event=>setDate(event.target.value)}/>
+      <input {...fieldProps("eventDateTime")} name={sheetEnabled ? "eventDateTime" : undefined} type="datetime-local" value={sheetEnabled ? undefined : date} onChange={sheetEnabled ? undefined : event=>setDate(event.target.value)}/>
       {fieldError('eventDateTime')}
     </label>
-    {['year','month','day','hour','minute'].map((part,index)=><input type="hidden" key={part} name={'entry.851811512_'+part} value={parts[index]??''} disabled={!date}/>)}
+    {!sheetEnabled&&['year','month','day','hour','minute'].map((part,index)=><input type="hidden" key={part} name={'entry.851811512_'+part} value={parts[index]??''} disabled={!date}/>)}
     {choice(529466372,'Er arrangementet egnet til børn og familier?','Is the event suitable for children and families?')}
     {field(['entry.1284428325','Telefon','Phone','tel',true,'tel'])}
     {choice(1699270401,'Kræves der tilmelding?','Is advance registration required?')}

@@ -16,6 +16,9 @@ test('all original registration fields map to sheet columns and validation prese
  assert.equal(r.phone,'+4512345678');assert.equal(r.familyFriendly,'Ja');assert.equal(r.registrationRequired,'Nej');assert.equal(r.eventDateTime,input.date);assert.equal(r.emailReceipt,true);
  assert.equal(normalizeRegistration({...input,website:'spam'}),null);
  assert.equal(normalizeRegistration({...input,date:'2027-02-31T12:00'}),null);
+ assert.equal(normalizeRegistration({...input,date:undefined,fields:{...fields,eventDateTime:'2027-05-15T20:30'}}).eventDateTime,'2027-05-15T20:30');
+ assert.equal(normalizeRegistration({...input,fields:{...fields,eventDateTime:''}}).eventDateTime,'');
+ assert.equal(normalizeRegistration({...input,fields:{...fields,eventDateTime:'2027-02-31T12:00'}}),null);
  assert.equal(normalizeRegistration({...input,fields:{...fields,'entry.277525198':'a'.repeat(651)}}),null);
  assert.equal(normalizeRegistration({...input,fields:{...fields,emailAddress:'bad'}}),null);
  assert.equal(normalizeRegistration({...input,fields:{...fields,'entry.1699270401':'Maybe'}}),null);
@@ -69,10 +72,11 @@ test('shared form transport preserves payload and receipt contracts and bounds s
   assert.equal((await submitToSheet(request(JSON.stringify({...input, id: {toString: null}})), normalizeRegistration, 'registration')).status, 400);
   assert.equal(calls.length, 0);
 
-  const event = await submitToSheet(request(JSON.stringify(input)), normalizeRegistration, 'registration');
+  const event = await submitToSheet(request(JSON.stringify({...input,date:undefined,fields:{...fields,eventDateTime:input.date}})), normalizeRegistration, 'registration');
   assert.deepEqual(await event.json(), {ok: true, receiptSent: true});
   assert.equal(calls[0].endpoint, url);
   assert.equal(calls[0].registration.email, fields.emailAddress);
+  assert.equal(calls[0].registration.eventDateTime, input.date);
   assert.equal(calls[0].secret, secret);
   assert.match(calls[0].rateKey, /^[0-9a-f]{64}$/);
 
