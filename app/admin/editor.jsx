@@ -321,7 +321,7 @@ export default function Editor() {
             <p>{Object.keys(draft.programEvents ?? {}).length} events in draft. Publish when the programme is ready.</p>
             <details>
               <summary>Import approved programme from a spreadsheet</summary>
-              <p className="editor-hint">Copy approved rows from Google Sheets or upload CSV/TSV. Registrations are stored in Google Sheets separately from the public programme. Import approved event rows only, using the template column names.</p>
+              <p className="editor-hint">Copy approved rows from Google Sheets or upload CSV/TSV. Registrations are stored in Google Sheets separately from the public programme. Import approved event rows only, using the template column names. Confirm the venue and address before importing.</p>
               <p><a className="editor-text-link" href={'data:text/csv;charset=utf-8,'+encodeURIComponent(template)} download="festival-programme-template.csv">Download CSV template ↓</a></p>
               <label>Spreadsheet file<input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" onChange={async e=>{
                 const file=e.target.files?.[0];if(file){if(file.size>2000000){setStatus('Use a spreadsheet under 2 MB.');return;}setProgramInput(await file.text());setImportPreview(null);}e.target.value='';

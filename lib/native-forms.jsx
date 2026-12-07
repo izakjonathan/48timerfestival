@@ -1,7 +1,7 @@
 'use client';
 import React, { useState, useRef, useEffect, useId } from 'react';
 import { localized } from './localized.js';
-import { SHEET_FIELDS } from './registration.js';
+import { SHEET_FIELDS, addressField, venueField, venueRequestField } from './registration.js';
 import {formatDates} from './festival-dates.js';
 
 const googleForm = 'https://docs.google.com/forms/d/e/1FAIpQLSesX0h6Yt-ntVELaqKKa_OOcK7HpeObnViNx4nepZL5zpsruw';
@@ -42,22 +42,22 @@ function useFieldValidation(lang) {
     return false;
   }
 
-  function clear(event) {
-    const name = event.target.name;
+  function clearFields(...names) {
     setErrors(previous => {
-      if (!Object.hasOwn(previous, name)) return previous;
+      if (!names.some(name => Object.hasOwn(previous, name))) return previous;
       const next = { ...previous };
-      delete next[name];
+      for (const name of names) delete next[name];
       return next;
     });
   }
+  const clear = event => clearFields(event.target.name);
 
   const fieldProps = name => errors[name] ? { 'aria-invalid': true, 'aria-describedby': id + '-' + name } : {};
   const fieldError = name => errors[name] && <span id={id + '-' + name} className="fn-field-error">{errors[name]}</span>;
   const errorSummary = Object.keys(errors).length > 0 && <p ref={summary} tabIndex={-1} role="alert" className="fn-field-error">
     {localized(lang, 'Ret de markerede felter, og prøv igen.', 'Check the marked fields and try again.')}
   </p>;
-  return { validate, clear, fieldProps, fieldError, errorSummary };
+  return { validate, clear, clearFields, fieldProps, fieldError, errorSummary };
 }
 
 function useSheetSubmission(endpoint) {
@@ -105,8 +105,10 @@ function useSheetSubmission(endpoint) {
 export function EventRegistration({lang,dates,sheetEnabled=false}) {
   const [date,setDate] = useState('');
   const [receiptFailed,setReceiptFailed] = useState(false);
+  const [needsVenue,setNeedsVenue] = useState(false);
+  const venueHintId = useId();
   const { status, send, reset } = useSheetSubmission('/api/registration');
-  const { validate, clear, fieldProps, fieldError, errorSummary } = useFieldValidation(lang);
+  const { validate, clear, clearFields, fieldProps, fieldError, errorSummary } = useFieldValidation(lang);
   async function submit(event) {
     if (!sheetEnabled) return;
     event.preventDefault();
@@ -122,19 +124,30 @@ export function EventRegistration({lang,dates,sheetEnabled=false}) {
     ['entry.277525198','Tekst til festivalprogrammet (maks. 650 tegn inklusive mellemrum)','Programme description (up to 650 characters including spaces)','textarea'],
     ['entry.61718688','Beskriv idéen til arrangementet, hvad der skal ske, hvad der gør det særligt, og om noget skal koordineres','Describe the event idea, what will happen, what makes it special, and any coordination needs','textarea'],
     ['entry.1224255946','Arrangørnavn til programmet','Organiser name for the programme','text',true],
-    ['entry.1438864623','Sted','Venue','text',true],
-    ['entry.1945692771','Adresse','Address','text',true],
   ];
-  const field=([name,da,en,type,required,autoComplete])=><label key={name} data-fn-reveal>{localized(lang,da,en)}{required?' *':''}
-    {type==='textarea'?<textarea {...fieldProps(name)} name={name} rows={4} required={required} maxLength={fieldLimits[name]}/>:<input {...fieldProps(name)} name={name} type={type} required={required} maxLength={fieldLimits[name]} autoComplete={autoComplete}/>}
+  const venueFields=[
+    [venueField,'Sted','Venue','text',true],
+    [addressField,'Adresse','Address','text',true],
+  ];
+  const field=([name,da,en,type,required,autoComplete],disabled=false)=><label key={name} data-fn-reveal hidden={disabled} style={disabled?{display:'none'}:undefined}>{localized(lang,da,en)}{required&&!disabled?' *':''}
+    {type==='textarea'?<textarea {...fieldProps(name)} name={name} rows={4} required={required} maxLength={fieldLimits[name]}/>:<input {...fieldProps(name)} name={name} type={type} required={required&&!disabled} disabled={disabled} maxLength={fieldLimits[name]} autoComplete={autoComplete}/>}
     {fieldError(name)}
   </label>;
   const choice=(id,da,en)=> <label data-fn-reveal>{localized(lang,da,en)} *<select {...fieldProps('entry.'+id)} name={'entry.'+id} required defaultValue=""><option value="">{localized(lang,'Vælg','Choose')}</option><option value="Ja">{localized(lang,'Ja','Yes')}</option><option value="Nej">{localized(lang,'Nej','No')}</option></select>{fieldError('entry.'+id)}</label>;
-  if(status==='success')return <div className="fn-form festival-registration" role="status"><FocusMessage as="h2">{localized(lang,'Tak for din tilmelding!','Thank you for registering!')}</FocusMessage><p>{localized(lang,'Din tilmelding er modtaget.','Your registration has been received.')}</p>{receiptFailed&&<p>{localized(lang,'Vi kunne ikke sende en kopi via e-mail. Din tilmelding er stadig gemt.','We could not send your email copy, but your registration is saved.')}</p>}<button type="button" className="fn-button" onClick={()=>{reset();setDate('');setReceiptFailed(false);}}>{localized(lang,'Tilmeld et andet arrangement','Register another event')}</button></div>;
+  if(status==='success')return <div className="fn-form festival-registration" role="status"><FocusMessage as="h2">{localized(lang,'Tak for din tilmelding!','Thank you for registering!')}</FocusMessage><p>{localized(lang,'Din tilmelding er modtaget.','Your registration has been received.')}</p>{receiptFailed&&<p>{localized(lang,'Vi kunne ikke sende en kopi via e-mail. Din tilmelding er stadig gemt.','We could not send your email copy, but your registration is saved.')}</p>}<button type="button" className="fn-button" onClick={()=>{reset();setDate('');setReceiptFailed(false);setNeedsVenue(false);}}>{localized(lang,'Tilmeld et andet arrangement','Register another event')}</button></div>;
   return <form className="fn-form festival-registration" method="post" noValidate={sheetEnabled} onChange={clear} action={sheetEnabled?'/api/registration':googleForm+'/formResponse'} onSubmit={submit}>
     <h2 data-fn-reveal="heading">{localized(lang,'Tilmeld dit arrangement','Register your event')}</h2>
     {errorSummary}
-    {fields.map(field)}
+    {fields.map(item=>field(item))}
+    {sheetEnabled ? <div data-fn-reveal>
+      <label className="fn-form-checkbox">
+        <input type="checkbox" name={venueRequestField} value="true" checked={needsVenue} aria-describedby={venueHintId}
+          onChange={event=>{setNeedsVenue(event.target.checked);if(event.target.checked)clearFields(venueField,addressField);}}/>
+        {localized(lang,'Jeg mangler et sted til mit arrangement','I need a venue')}
+      </label>
+      <small id={venueHintId}>{localized(lang,'Du kan sende din idé uden en adresse. Vi hjælper med at finde et sted.','You can send your idea without an address. We can help you find a venue.')}</small>
+    </div> : <p data-fn-reveal>{localized(lang,'Mangler du et sted? Skriv til','Need a venue? Email')} <a href="mailto:kontakt@48timerfestival.dk">kontakt@48timerfestival.dk</a>.</p>}
+    {venueFields.map(item=>field(item,sheetEnabled&&needsVenue))}
     <label data-fn-reveal>{localized(lang,'Dag og tid for arrangementet','Event date and time')} ({formatDates(dates,lang)})
       <input {...fieldProps("eventDateTime")} name={sheetEnabled ? "eventDateTime" : undefined} type="datetime-local" value={sheetEnabled ? undefined : date} onChange={sheetEnabled ? undefined : event=>setDate(event.target.value)}/>
       {fieldError('eventDateTime')}

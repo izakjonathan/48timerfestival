@@ -121,7 +121,7 @@ export async function POST(request) {
     if(input.action==='publish'&&Object.values(input.draft.blocks??{}).flat().some(b=>!completeBlock(b)))return json({error:'Fill or remove empty content blocks before publishing.'},400);
     if (input.action === 'publish' && !validEvents(input.draft.programEvents ?? {},festivalDates(input.draft),true)) return json({error:'All events must fall within the festival dates before publishing.'},400);
     if (input.action === 'publish' && Object.values(input.draft.programEvents ?? {}).some(event => !completeEvent(event))) {
-      return json({ error: 'Complete the Danish and English titles, venue and start time for every event before publishing.' }, 400);
+      return json({ error: 'Complete the Danish and English titles, confirmed venue, address and start time for every event before publishing.' }, 400);
     }
     const { colors, colorRoles, elementColors, ...draft } = input.draft;
     state.draft = { ...draft, ...(state.draft.colors ? { colors: state.draft.colors } : {}) };

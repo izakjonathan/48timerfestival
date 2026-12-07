@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {registrationConfig,normalizeRegistration} from '../lib/registration.js';
+import {addressField,venueField,venueRequestField,venueRequestLabel,registrationConfig,normalizeRegistration} from '../lib/registration.js';
 import {readFileSync} from 'node:fs';
 import {Script} from 'node:vm';
 const secret='s'.repeat(48),url='https://script.google.com/macros/s/TEST_ID/exec';
@@ -88,4 +88,62 @@ test('shared form transport preserves payload and receipt contracts and bounds s
   assert.equal(calls[1].volunteer.name, 'Test');
   upstream = {ok: false, error: 'rate_limit'};
   assert.equal((await submitToSheet(request(JSON.stringify(input)), normalizeRegistration, 'registration')).status, 429);
+});
+
+test('both languages accept a venue request but confirmed sites still need venue and address',()=>{
+  const { [venueField]: venue, [addressField]: address, ...withoutVenue }=fields;
+  for(const language of ['da','en']){
+    assert.equal(normalizeRegistration({...input,language,fields:withoutVenue}),null);
+    assert.equal(normalizeRegistration({...input,language,fields:{...fields,[addressField]:' '}}),null);
+    assert.equal(normalizeRegistration({...input,language,fields:{...fields,[venueRequestField]:'false'}}),null);
+    assert.equal(normalizeRegistration({...input,language,fields:{...fields,[venueField]:'Needs Venue'}}),null);
+    const requested=normalizeRegistration({...input,language,fields:{...withoutVenue,[venueRequestField]:'true'}});
+    assert.equal(requested.venue,venueRequestLabel);
+    assert.equal(requested.address,'');
+    assert.equal(requested.eventDateTime,input.date);
+    const stale=normalizeRegistration({...input,language,fields:{...fields,[venueRequestField]:'true'}});
+    assert.deepEqual(stale,requested);
+    const confirmed=normalizeRegistration({...input,language});
+    assert.equal(confirmed.venue,venue);
+    assert.equal(confirmed.address,address);
+  }
+});
+
+test('the existing Apps Script writes venue requests to column H with a blank address and deduplicates retries',()=>{
+  const source=readFileSync(new URL('../integrations/48timers-registration.gs',import.meta.url),'utf8');
+  const rows=[];
+  const sheet={
+    getLastRow:()=>1+rows.length,
+    getRange(row,column,height,width){
+      return {
+        createTextFinder(value){return {matchEntireCell(){return this;},findNext(){
+          const index=rows.findIndex(candidate=>candidate[0]===value);
+          return index===-1?null:{getRow:()=>index+2};
+        }};},
+        getValue:()=>rows[row-2][column-1],
+        setValues([values]){assert.equal(column,1);assert.equal(width,17);assert.equal(row,rows.length+2);rows.push(values);},
+      };
+    },
+  };
+  const cache=new Map();
+  const context={
+    ContentService:{MimeType:{JSON:'json'},createTextOutput(text){return {text,setMimeType(){return this;}};}},
+    PropertiesService:{getScriptProperties(){return {getProperty:key=>key==='FESTIVAL_REGISTRATION_SECRET'?secret:'synthetic-sheet'};}},
+    LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
+    SpreadsheetApp:{openById:id=>{assert.equal(id,'synthetic-sheet');return {getSheetByName:()=>sheet};},flush(){}},
+    CacheService:{getScriptCache:()=>({get:key=>cache.get(key),put:(key,value)=>cache.set(key,value)})},
+  };
+  const {doPost}=new Script(source+'\n;({doPost})').runInNewContext(context);
+  const post=registration=>JSON.parse(doPost({postData:{contents:JSON.stringify({secret,rateKey:'test',registration})}}).text);
+  for(const [index,language] of ['da','en'].entries()){
+    const data=normalizeRegistration({...input,id:'00000000-0000-4000-8000-00000000001'+index,language,
+      fields:{...fields,[venueRequestField]:'true',emailReceipt:'false'}});
+    assert.deepEqual(post(data),{ok:true,receiptSent:false});
+    assert.deepEqual(post(data),{ok:true,receiptSent:false});
+    assert.equal(rows[index][7],venueRequestLabel);
+    assert.equal(rows[index][8],'');
+    assert.equal(rows[index][9],input.date);
+    assert.equal(rows[index][15],language);
+  }
+  assert.equal(rows.length,2);
 });
